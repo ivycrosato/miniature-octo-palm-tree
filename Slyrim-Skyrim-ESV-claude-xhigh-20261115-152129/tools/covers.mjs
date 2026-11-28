@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DEV = join(dirname(fileURLToPath(import.meta.url)), '..'), ROOT = join(DEV, '..');
-const FILE = 'Slyrim-Skyrim-ESV-gpt-6.1-sol-max-20261115-152129.html', SLUG = 'slyrim-skyrim-esv-gpt-6-1-sol-max-20261115-152129';
+const FILE = 'Slyrim-Skyrim-ESV-claude-xhigh-20261115-152129.html', SLUG = 'slyrim-skyrim-esv-claude-xhigh-20261115-152129';
 const OUTDIR = join(ROOT, 'PACKAGE/covers', SLUG);
 const wait = (page, fn, arg, ms = 120000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 200 });
 const quiet = page => page.evaluate(() => { if (document.getElementById('cover-quiet')) return; const st = document.createElement('style'); st.id = 'cover-quiet'; st.textContent = '.sly.hud .msgs, .sly.hud .banner, .sly.hud .tut, .sly.hud .sub, .sly.hud .quest, .sly.hud .enemy, .sly.hud .prompt, .sly.hud .dev, .esh-toast { display: none !important }'; document.head.appendChild(st); });   // (a style sheet: the HUD sets its pieces' display each frame)

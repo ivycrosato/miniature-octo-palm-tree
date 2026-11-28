@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const DEV = join(dirname(fileURLToPath(import.meta.url)), '../..');
 export const ROOT = join(DEV, '..');
-export const FILE = 'Slyrim-Skyrim-ESV-gpt-6.1-sol-max-20261115-152129.html';
+export const FILE = 'Slyrim-Skyrim-ESV-claude-xhigh-20261115-152129.html';
 export const PAGE = join(ROOT, FILE);
 export const OUT = join(DEV, 'tests/out');
 

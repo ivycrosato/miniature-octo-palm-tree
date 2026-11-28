@@ -9,8 +9,8 @@ import { lintLines } from './lint-lines.mjs';
 
 const DEV = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = join(DEV, '..');
-export const FILE = 'Slyrim-Skyrim-ESV-gpt-6.1-sol-max-20261115-152129.html';
-export const SLUG = 'slyrim-skyrim-esv-gpt-6-1-sol-max-20261115-152129';
+export const FILE = 'Slyrim-Skyrim-ESV-claude-xhigh-20261115-152129.html';
+export const SLUG = 'slyrim-skyrim-esv-claude-xhigh-20261115-152129';
 const ID = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
 const esc = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 

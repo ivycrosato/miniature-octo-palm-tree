@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DEV = join(dirname(fileURLToPath(import.meta.url)), '../..'), ROOT = join(DEV, '..');
-const FILE = 'Slyrim-Skyrim-ESV-gpt-6.1-sol-max-20261115-152129.html', SLUG = 'slyrim-skyrim-esv-gpt-6-1-sol-max-20261115-152129';
+const FILE = 'Slyrim-Skyrim-ESV-claude-xhigh-20261115-152129.html', SLUG = 'slyrim-skyrim-esv-claude-xhigh-20261115-152129';
 const HEAD = [
   '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">', '<script>/*! aihub-session 1.4.0',
   '<meta name="viewport" content="width=device-width, initial-scale=1">', '<title>Slyrim — A northern open-world RPG</title>',

@@ -6,6 +6,11 @@
 **Game:** *Slyrim*, an original open-world action RPG inspired by *The Elder Scrolls V: Skyrim*.
 **Deliverable file:** `Slyrim-Skyrim-ESV-gpt-6.1-sol-max-20261115-152129.html`.
 
+> **Correction (2026-11-28, from the owner):** the build agent and model named in this plan were an error in the prompt.
+> Claude made the plan at reasoning effort max, and Claude built the game in Claude Code at reasoning effort xhigh. The
+> files are named `Slyrim-Skyrim-ESV-claude-xhigh-20261115-152129` (the dev folder and the `.html`) to match. The rest
+> of this plan is kept as it was handed over.
+
 This one file is the whole handoff. It holds the original prompt word for word (Part B), every decision that is already
 made, the research behind them, the full game design, the architecture, the test plan, the package steps and the
 templates for the About/Credits screen and `exit-interview.json`. You do not need anything else from the planning
