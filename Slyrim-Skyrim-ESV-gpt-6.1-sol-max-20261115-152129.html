@@ -16367,7 +16367,8 @@ moves, E.font, E.ui, E.Menu, audio). Read the code below to debug it, or to chan
 way you see fit): its sections start with "/* ===" and a number.
 
 ## Host it (served: browsers load modules only over http; npx serve at the repository's root)
-<script type="importmap">{ "imports": { "three": "/vendor/three-0.182.0/three.webgpu.min.js",
+(PATCH 11: the example's type=importmap is unquoted, so an importer reading the page does not take it for a second map)
+<script type=importmap>{ "imports": { "three": "/vendor/three-0.182.0/three.webgpu.min.js",
   "three/webgpu": "/vendor/three-0.182.0/three.webgpu.min.js", "three/tsl": "/vendor/three-0.182.0/three.tsl.min.js",
   "@dimforge/rapier3d-simd-compat": "/vendor/rapier3d-simd-compat-0.19.3/rapier.js" } }<\/script>
 <style>html, body { margin: 0; height: 100%; overflow: hidden; background: #000 }</style>
@@ -35862,7 +35863,7 @@ function setupContent() {
 init_engine();
 init_ctx();
 init_text();
-var BUILD_DATE = "2026-11-16";
+var BUILD_DATE = "2026-11-28";
 var VERSION = "1.0";
 var SOURCE_FIELDS = ["date", "source", "plan", "genre", "perspective", "tech", "art", "animation", "audio", "online", "testing", "research", "environment", "model", "usage"];
 var FEEDBACK = [["testing", ["q1", "a1", "q2", "a2"]], ["engine", ["q1", "a1", "q2", "a2"]], ["prompt", ["q1", "a1", "q2", "a2"]]];
