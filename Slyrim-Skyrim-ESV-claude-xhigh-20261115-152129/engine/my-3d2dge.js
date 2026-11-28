@@ -1789,6 +1789,7 @@ Object.assign(ENGINE_LINES, {
   'engine.key.numpad': 'Num {key}',
   // the standard menu (E.Shell's screens), its notices and the corner's button
   'engine.boot.warming': 'Warming up',   // (PATCH 10)
+  'engine.boot.starting': 'Starting',   // (PATCH 15)
   'engine.need.title': 'Controller or keyboard required', 'engine.need.text': 'This game plays with a controller or a keyboard. Connect one, then press a button.', 'engine.need.settings': 'Settings',
   'engine.shell.paused': 'Paused', 'engine.shell.paused_by': 'Paused by P{player}', 'engine.shell.resume': 'Resume', 'engine.shell.settings': 'Settings',
   'engine.shell.controls': 'Controls', 'engine.shell.help': 'Help', 'engine.shell.map': 'Map', 'engine.shell.back': 'Back', 'engine.shell.close': 'Close',
@@ -2990,7 +2991,7 @@ class Game {
     const key = (showM ? 1 : 0) + (showF ? 2 : 0) + (fs.on ? 4 : 0);
     if (key === this._cornerKey) return; this._cornerKey = key;
     const [m, f] = c.children; c.style.display = showM || showF ? 'flex' : 'none'; m.style.display = showM ? 'grid' : 'none'; f.style.display = showF ? 'grid' : 'none';
-    f.innerHTML = cornerIcon(fs.on ? CORNER_ICONS.exit : CORNER_ICONS.full); f.setAttribute('aria-label', fs.on ? 'Leave full screen' : 'Full screen'); f.title = f.getAttribute('aria-label');
+    f.innerHTML = cornerIcon(fs.on ? CORNER_ICONS.exit : CORNER_ICONS.full); f.setAttribute('aria-label', ENG(fs.on ? 'shell.fullscreen_leave' : 'shell.fullscreen')); f.title = f.getAttribute('aria-label');   // (PATCH 15, Slyrim: lines, not English)
   }
   _applyView() {
     const b = this.baseView, z = this.zoom || 1, y = b.pitchDeg < 5 ? 0 : (this.yaw || 0);
@@ -3675,7 +3676,7 @@ Object.assign(BOOT, {
     el.removeAttribute('style'); el.classList.remove('out'); el.removeAttribute('data-failed'); el.hidden = false; if (o && o.accent) el.style.setProperty('--e3-accent', o.accent);
     const title = (o && o.title) || document.title || '';
     el.innerHTML = '<pre class="e3-sys"></pre><div><b></b><div class="e3-step">Starting</div><span class="e3-bar"><i style="width:4%"></i></span><div class="e3-quip"></div></div>';
-    el.querySelector('b').textContent = title;
+    el.querySelector('b').textContent = title; el.querySelector('.e3-step').textContent = ENG('boot.starting');   // (PATCH 15: a line, not English)
     this.el = el; this.game = game; this.lines = []; this.played = false;
     const msgs = o && o.messages === false ? [] : (o && o.messages) || BOOT_MESSAGES.map((m, i) => ENG('boot.' + (i + 1))), pick = rng((Date.now() >>> 0) || 1), q = el.querySelector('.e3-quip');   // (its own random numbers: never the game's)
     const quip = () => { if (msgs.length && this.el === el) q.textContent = msgs[Math.floor(pick() * msgs.length)] + '…'; };
@@ -4331,7 +4332,7 @@ class Saves {
     const sh = this.game.shell; if (!sh || !sh._menu()) return false;
     const T = s => { const m = Math.floor(s.time / 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
     const name = slot => slot === 'auto' ? ENG('saves.auto') : ENG('saves.slot', { n: slot + 1 }), lost = s => ENG('saves.lost', { what: about(s) });
-    const about = s => s.empty ? ENG('saves.empty') : s.damaged ? ENG('saves.damaged') : s.newer ? ENG('saves.newer') : [s.place, s.level !== null ? ENG('saves.level', { level: s.level }) : '', T(s), s.at ? E.lang.date(new Date(s.at)) : ''].filter(Boolean).join(' · ');
+    const about = s => s.empty ? ENG('saves.empty') : s.damaged ? ENG('saves.damaged') : s.newer ? ENG('saves.newer') : [E.lang.has(s.place) ? E.t(s.place) : s.place, s.level !== null ? ENG('saves.level', { level: s.level }) : '', T(s), s.at ? E.lang.date(new Date(s.at)) : ''].filter(Boolean).join(' · ');   // (PATCH 14, Slyrim: a place given as a line id shows in the language of the moment)
     const page = () => sh.show('saves', { kicker: ENG(mode === 'save' ? 'saves.save' : 'saves.load'), title: ENG(mode === 'save' ? 'saves.title_save' : 'saves.title_load'), text: this.blocked ? ENG('saves.blocked') : '',
       actions: this.list().filter(s => mode === 'load' || s.slot !== 'auto').map(s => ({ label: name(s.slot) + ' — ' + about(s), fn: () => slot(s) })).concat([[ENG('shell.back'), () => sh.back()]]) });
     const ask = (title, text, label, fn) => sh.show('confirm', { kicker: ENG('saves.save'), title, text, actions: [{ label: ENG('shell.keep_it'), fn: () => sh.back() }, { label, fn: () => { sh.back(); fn(); } }] });
@@ -9796,7 +9797,7 @@ const SHELL_CSS = `.esh{position:fixed;inset:0;pointer-events:none;z-index:20;fo
 .esh-ttl{place-items:center start;background:linear-gradient(90deg,#04060aee,#04060a99 50%,#04060a00 85%)}.esh-ttl>div{max-width:min(520px,92vw);padding-left:4vw}
 .esh-ttl h1{font-size:clamp(44px,10vw,92px);letter-spacing:.07em}.esh-sub{font:italic 20px var(--title);color:var(--accent);margin-top:6px}
 .esh-btns{display:flex;flex-direction:column;gap:8px;margin-top:18px}.esh-tags{display:flex;gap:10px;margin-top:18px;font-size:11px;letter-spacing:.16em;color:var(--muted)}
-.esh button{font:600 13px var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);background:#ffffff0f;border:1px solid #ffffff2c;border-radius:4px;padding:10px 14px;text-align:left;cursor:pointer}
+.esh button{font:600 13px var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);background:#ffffff0f;border:1px solid #ffffff2c;border-radius:4px;padding:10px 14px;text-align:start;cursor:pointer}
 .esh button.pri{background:var(--accent);border-color:var(--accent);color:#16130e}.esh button:disabled{opacity:.4;cursor:default}
 .esh button:focus-visible,.esh input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .esh-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.esh-row button{min-width:64px;text-align:center}
@@ -9810,7 +9811,8 @@ const SHELL_CSS = `.esh{position:fixed;inset:0;pointer-events:none;z-index:20;fo
 .esh-sel{min-width:136px;text-align:center!important}.esh input[type=range]{height:30px}.esh-status{min-height:20px;margin-top:8px;color:var(--accent);font-size:12px}
 .esh-bind{display:grid;grid-template-columns:1fr minmax(92px,auto) minmax(92px,auto);gap:6px 10px;align-items:center;margin-top:8px}.esh-bind small{color:var(--muted);font-size:10px;letter-spacing:.14em;text-transform:uppercase;text-align:center}
 .esh-bind button{text-align:center;text-transform:none;letter-spacing:.02em;font-size:12px;padding:8px 10px}.esh-bind button.cap{outline:2px dashed var(--accent);outline-offset:2px}
-@keyframes esh-in{from{opacity:0}}`;
+@keyframes esh-in{from{opacity:0}}
+.esh.esh-nols *{letter-spacing:normal!important}`;   // (PATCH 13: spaced letters pull built letters apart)
 const SHELL_THEME = { ink: '#f1e8d6', paper: 'rgba(14,18,22,.86)', accent: '#d9b77c', muted: '#a49d8c', danger: '#e8836a', line: 'rgba(217,183,124,.3)', font: 'system-ui, sans-serif', titleFont: 'Georgia, serif' };
 /** the settings screen's groups, in order (the standard ones; a game's own are 'Game' unless they name another) */
 const SHELL_GROUPS = ['Display', 'Sound', 'Comfort'];
@@ -9852,6 +9854,9 @@ class Shell {
     addEventListener('wheel', e => { const c = this._cap; if (!c || c.device !== 'keys' || !e.deltaY) return; e.preventDefault(); e.stopImmediatePropagation(); this._capBind(e.deltaY < 0 ? 'WheelUp' : 'WheelDown'); }, { capture: true, signal, passive: false });
     if (!document.getElementById('esh-css')) { const st = document.createElement('style'); st.id = 'esh-css'; st.textContent = SHELL_CSS; document.head.appendChild(st); }
     const r = this.root = this._el('div', 'esh' + (game._corner ? ' esh-cornered' : '')), th = Object.assign({}, SHELL_THEME, o.theme);   // (the top-right column starts below the corner's buttons)
+    r.dir = E.lang._ensure().dir;   // (PATCH 12, Slyrim: the menus run right to left in Arabic, Hebrew...; SHELL_CSS's buttons align to the start)
+    let sc = 'Latn'; try { sc = new Intl.Locale(E.lang.code).maximize().script || 'Latn'; } catch (e) { /* a code Intl can't place: spaced */ }
+    if (!/^(Latn|Grek|Cyrl)$/.test(sc)) r.classList.add('esh-nols');   // (PATCH 13, Slyrim: letters spaced only in Latin, Greek and Cyrillic)
     for (const k in th) r.style.setProperty('--' + (k === 'titleFont' ? 'title' : k), th[k]);
     if (th.font && /\d|\b(bold|italic|normal|oblique)\b/.test(th.font)) warn('shell:font', 'E.Shell theme.font is a family ("Georgia, serif"), not a CSS shorthand ("' + th.font + '"): the size comes from theme.scale');
     const K = th.scale !== undefined ? th.scale : o.tv ? () => clamp(innerWidth * .016, 18, 30) / 14 : 1;   // (for ten feet: the whole interface that many times, still filling the window)

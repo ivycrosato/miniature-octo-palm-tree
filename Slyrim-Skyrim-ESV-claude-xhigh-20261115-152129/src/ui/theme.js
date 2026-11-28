@@ -60,11 +60,11 @@ const CSS = `.sly.screen.under .bar-line{visibility:hidden}
 .sly .body{position:absolute;left:5%;right:5%;top:calc(5% + 2.8em);bottom:calc(5% + 2.6em);display:flex;gap:3%}
 .sly .col{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
 .sly .list{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:.15em}
-.sly .row{min-height:2.3em;display:flex;align-items:center;gap:.6em;padding:0 .7em;border-radius:.35em;border:2px solid transparent;cursor:pointer;white-space:nowrap;overflow:hidden}
+.sly .row{min-height:2.3em;display:flex;align-items:center;gap:.6em;padding:0 .7em;border-radius:.35em;border:2px solid transparent;cursor:pointer;white-space:normal;overflow-wrap:anywhere;overflow:hidden}
 .sly .row .r{margin-inline-start:auto;color:${THEME.muted};font-size:.85em}
 .sly .row.focus{border-color:${THEME.accent};background:rgba(143,216,255,.12);box-shadow:0 0 .8em rgba(143,216,255,.35)}
 .sly .row.off{opacity:.45}.sly .row.stolen .n::after{content:" ✋";color:${THEME.danger}}
-.sly .detail{padding:.8em 1em;flex:1;overflow:hidden}
+.sly .detail{padding:.8em 1em;flex:1;overflow:hidden auto}
 .sly .detail h2{margin:0 0 .3em;font:600 1.3em ${SERIF};font-variant:small-caps}
 .sly .detail p{margin:.4em 0;line-height:1.35;white-space:pre-line}
 .sly .stat{display:flex;justify-content:space-between;gap:1em;padding:.15em 0}
@@ -98,5 +98,10 @@ const CSS = `.sly.screen.under .bar-line{visibility:hidden}
 .sly .dlg .who{font:600 1.1em ${SERIF};font-variant:small-caps;letter-spacing:.1em;color:${THEME.gold}}
 .sly .dlg .say{font-size:1.05em;margin:.3em 0 .6em;min-height:2.6em}
 .sly .center-text{text-align:center}
+/* languages (languages.md): letters spaced only in Latin, Greek and Cyrillic; Chinese, Japanese and Korean at 12 px or more */
+.sly.nols *{letter-spacing:normal!important}
+.sly.cjk .quest{font-size:max(12px,.82em)}.sly.cjk .enemy{font-size:max(12px,.72em)}.sly.cjk .enemy.boss{font-size:max(12px,.9em)}.sly.cjk .shout{font-size:max(12px,.75em)}.sly.cjk .msgs{font-size:max(12px,.78em)}
+.sly.cjk .banner small{font-size:max(12px,.55em)}.sly.cjk .tut,.sly.cjk .tut b{font-size:max(12px,.8em)}.sly.cjk .ghostname{font-size:max(12px,.6em)}.sly.cjk .dev{font-size:max(12px,.7em)}
+.sly.cjk .sub,.sly.cjk .corner,.sly.cjk .row .r,.sly.cjk .tabs,.sly.cjk .bar-line{font-size:max(12px,.85em)}.sly.cjk .version{font-size:max(12px,.6em)}.sly.cjk kbd{font-size:max(12px,.8em)}
 `;
 export function injectCss() { if (document.getElementById('sly-css')) return; const st = document.createElement('style'); st.id = 'sly-css'; st.textContent = CSS; document.head.appendChild(st); }

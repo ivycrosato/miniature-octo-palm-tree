@@ -194,7 +194,10 @@
   "dlg.guard.bark_mq4": "You took the voice of a dragon. People talk about it.",
   "dlg.guard.search": "What was that?",
   "dlg.guard.lost": "Nothing is there.",
-  "dlg.arrest.stop": "Stop. You broke the law. The fine is {fine} gold.",
+  "dlg.arrest.stop": {
+   "one": "Stop. You broke the law. The fine is {count} gold.",
+   "other": "Stop. You broke the law. The fine is {count} gold."
+  },
   "dlg.arrest.paid": "Good. You paid the fine. Do not break the law again.",
   "dlg.arrest.no_gold": "You do not have enough gold.",
   "dlg.arrest.jail": "Then you go to jail.",
@@ -307,7 +310,10 @@
   "note.door_open": "A door opened.",
   "note.follower": "{name} follows you.",
   "note.ice_cracks": "Danger: the ice cracks under the dragon.",
-  "note.jail_out": "You spent {days} days in jail.",
+  "note.jail_out": {
+   "one": "You spent {count} day in jail.",
+   "other": "You spent {count} days in jail."
+  },
   "note.jail_skill": "You lost some progress in {skill}.",
   "note.jarnorm_angry": "Jarnorm is angry. It moves faster now.",
   "note.mountain_call": "A voice comes from the mountain. It says one word.",
@@ -372,15 +378,10 @@
   "book.book_law.p3": "A guard will stop you. Pay the fine, or go to jail. If you resist, the guards attack you."
  },
  "names": [
-  "Reeve",
   "Ylva",
   "Halvar",
   "Ingrid",
   "Tormod",
-  "Sigrun",
-  "Frostberry",
-  "Snow Lily",
-  "Bog Cap",
-  "Troll Fat"
+  "Sigrun"
  ]
 }

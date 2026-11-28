@@ -49,6 +49,28 @@ export async function run(t) {
       t.eq(P.errors.filter(ok), [], 'attract: no console errors');
     } finally { await P.done(); }
   });
+  // 2b. PS (button 16) is the hub's: held, the demo goes on; the cross ends it. The title's Language entry shows once the
+  // page has a second language, and opens the engine's Language menu
+  await step(t, 'attract pad', async () => {
+    const P = await open('?test=1&backend=webgl', { pad: true }); const { page } = P;
+    const btn = (b, on) => page.evaluate(([b, on]) => window.__pad.press(0, b, on), [b, on]);
+    try {
+      await titleUp(page); await page.evaluate(() => window.__pad.add()); await adv(page, 10.5);
+      t.eq((await S(page)).scene, 'attract', 'attract starts with a pad connected');
+      await btn(16, true); await adv(page, 1);
+      t.eq((await S(page)).scene, 'attract', 'holding PS (button 16) for 1 s leaves the demo running');
+      await btn(16, false); await btn(0, true); await adv(page, .1); await btn(0, false); await adv(page, .3);
+      t.eq((await S(page)).scene, 'title', 'the cross (button 0) returns to the title');
+      const rows = () => page.evaluate(() => [...document.querySelectorAll('.title-menu .row')].map(r => r.textContent));
+      t.ok(!(await rows()).includes('Language'), 'one language: no Language entry on the title');
+      await page.evaluate(() => { const E = window.My3D2dge; E.lang.load({ lines: E.lang._src, translations: { fr: { lines: { 'menu.new_game': 'Nouvelle partie' } } } }); window.__slyrim.ctx().game.go('title'); });
+      await adv(page, .6); const r2 = await rows(); t.ok(r2.includes('Language'), 'two languages: the title offers Language', r2.join(', '));
+      await page.evaluate(() => [...document.querySelectorAll('.title-menu .row')].find(r => r.textContent === 'Language').click()); await adv(page, .2);
+      const menu = await page.evaluate(() => ({ screen: window.__slyrim.ctx().game.shell.screen, buttons: [...document.querySelectorAll('.esh button')].map(b => b.textContent) }));
+      t.ok(menu.screen === 'language' && menu.buttons.includes('English') && menu.buttons.includes('Français'), 'Language opens the menu of the languages, each in its own', JSON.stringify(menu));
+      t.eq(P.errors.filter(ok), [], 'attract pad: no console errors');
+    } finally { await P.done(); }
+  });
   // 3. a new game through creation, MQ1 played with real inputs (the autopilot), views, combat, magic, shouts, sneak
   await step(t, 'campaign', async () => {
     const P = await open('?test=1&backend=webgl'); const { page } = P;
@@ -231,6 +253,11 @@ export async function run(t) {
       await titleUp(page); await page.evaluate(() => window.__slyrim.ctx().newGame({ bg: 'mage' })); await playUp(page); await adv(page, 1);
       const dir = await page.evaluate(() => (document.querySelector('.sly.screen, .sly.hud') || document.documentElement).dir || document.documentElement.dir);
       if (lang === 'ar-XB') t.eq(dir, 'rtl', 'ar-XB: menus and boxes run right to left'); else t.ok(dir !== 'rtl', 'zh-XC: left to right');
+      // the engine's menus too (PATCH 12), letters unspaced outside Latin, Greek and Cyrillic (PATCH 13), CJK at 12 px or more
+      const look = await page.evaluate(() => { const h = document.querySelector('.sly.hud'), e = document.querySelector('.esh'), f = h && getComputedStyle(h.querySelector('.enemy')); return { hud: h ? h.className : '', esh: e ? [e.dir, e.className] : null, ls: f ? f.letterSpacing : '', px: f ? parseFloat(f.fontSize) : 0 }; });
+      t.ok(!!look.esh && look.esh[0] === (lang === 'ar-XB' ? 'rtl' : 'ltr'), lang + ': the engine menus run ' + (lang === 'ar-XB' ? 'right to left' : 'left to right'), JSON.stringify(look));
+      t.ok(/\bnols\b/.test(look.hud) && look.ls === 'normal' && !!look.esh && /\besh-nols\b/.test(look.esh[1]), lang + ': no letter spacing', JSON.stringify(look));
+      if (lang === 'zh-XC') t.ok(/\bcjk\b/.test(look.hud) && look.px >= 12, 'zh-XC: small HUD text keeps 12 px', JSON.stringify(look));
       t.ok(!/�/.test(await page.evaluate(() => document.body.innerText)), lang + ': no replacement characters');
       t.eq(P.errors.filter(ok), [], lang + ': boots with no console errors');
     } finally { await P.done(); }

@@ -2,13 +2,13 @@
 // (they fade when full out of combat), crosshair and sneak eye, the interaction prompt, messages, banners, the shout's
 // notches, the round's corner. One per viewport: split screen gives each player a HUD of its own size.
 import { E } from '../core/engine.js';
-import { T } from '../core/text.js';
+import { T, langClass } from '../core/text.js';
 import { THEME } from './theme.js';
 
 const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
 export class Hud {
   constructor(host, rect = [0, 0, 1, 1]) {
-    this.root = el('div', 'sly hud', host); this.rect = rect; this.place(rect);
+    this.root = el('div', 'sly hud' + langClass(), host); this.rect = rect; this.place(rect);
     this.root.dir = E.lang ? E.lang.dir : 'ltr';
     const r = this.root;
     this.cmp = el('div', 'compass', r); this.cv = el('canvas', null, this.cmp); this.cg = this.cv.getContext('2d');
@@ -26,7 +26,7 @@ export class Hud {
     this.names = el('div', '', r);
     this.fadeT = 0; this.visible = true; this._last = {};
   }
-  place(rect) { this.rect = rect; Object.assign(this.root.style, { left: rect[0] * 100 + '%', top: rect[1] * 100 + '%', width: rect[2] * 100 + '%', height: rect[3] * 100 + '%' }); this.root.style.setProperty('--k', 'clamp(9px,' + (2.6 * rect[3]).toFixed(2) + 'vh,44px)'); }
+  place(rect) { this.rect = rect; Object.assign(this.root.style, { left: rect[0] * 100 + '%', top: rect[1] * 100 + '%', width: rect[2] * 100 + '%', height: rect[3] * 100 + '%' }); this.root.style.setProperty('--k', 'clamp(' + (this.root.classList.contains('cjk') ? 12 : 9) + 'px,' + (2.6 * rect[3]).toFixed(2) + 'vh,44px)'); }   // (Chinese, Japanese and Korean need 12 px)
   show(on) { this.visible = on; this.root.style.display = on ? '' : 'none'; }
   destroy() { this.root.remove(); }
   /** a message at the top left (a queue of four) */

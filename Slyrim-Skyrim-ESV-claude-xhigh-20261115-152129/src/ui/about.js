@@ -9,11 +9,13 @@ export const BUILD_DATE = '__BUILD_DATE__', VERSION = '1.0';
 export const SOURCE_FIELDS = ['date', 'source', 'plan', 'genre', 'perspective', 'tech', 'art', 'animation', 'audio', 'online', 'testing', 'research', 'environment', 'model', 'usage'];
 const FEEDBACK = [['testing', ['q1', 'a1', 'q2', 'a2']], ['engine', ['q1', 'a1', 'q2', 'a2']], ['prompt', ['q1', 'a1', 'q2', 'a2']]];
 const CREDITS = ['code', 'plan', 'engine', 'three', 'rapier', 'assets', 'motion', 'session'];
+/** the build's day in the player's language (Nov 28, 2026; 28.11.2026 in German); the raw text before a build */
+const builtOn = () => { const d = new Date(BUILD_DATE + 'T00:00:00Z'); return isNaN(d) ? BUILD_DATE : E.lang.date(d, { dateStyle: 'medium', timeZone: 'UTC' }); };
 export function aboutScreen() {
   return kit.open({ id: 'about', cls: 'dim', build(s) {
     const m = kit.el('div', 'modal panel about', s.root); Object.assign(m.style, { width: 'min(92%, 46em)', maxHeight: '86%', overflowY: 'auto' }); s.scrollEl = m;
     const top = kit.el('div', 'about-top', m); const img = kit.el('img', '', top); const l = document.querySelector('link[rel=icon]'); img.src = l ? l.href : ''; img.alt = ''; Object.assign(img.style, { width: '3.2em', height: '3.2em', verticalAlign: 'middle', marginRight: '.5em' });
-    kit.el('h1', '', top, T('game.title')); kit.el('p', 'muted', m, T('game.tagline') + '  ·  ' + T('about.version', { version: VERSION, date: BUILD_DATE, engine: E.version }));
+    kit.el('h1', '', top, T('game.title')); kit.el('p', 'muted', m, T('game.tagline') + '  ·  ' + T('about.version', { version: VERSION, date: builtOn(), engine: E.version }));
     kit.el('p', '', m, T('about.source')); kit.el('p', '', m, T('about.made'));
     kit.el('h2', '', m, T('dev.about.h_source'));
     const tb = kit.el('div', 'stats', m); for (const f of SOURCE_FIELDS) { const r = kit.el('div', 'stat', tb); kit.el('span', 'muted', r, T('dev.about.f_' + f)); kit.el('span', '', r, T('dev.about.v_' + f)); }

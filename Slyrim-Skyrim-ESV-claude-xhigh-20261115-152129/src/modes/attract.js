@@ -5,7 +5,7 @@
 import { E } from '../core/engine.js';
 import { ctx, M } from '../core/ctx.js';
 import { bus } from '../core/bus.js';
-import { T } from '../core/text.js';
+import { T, langClass } from '../core/text.js';
 import { newState } from '../rpg/character.js';
 import { addItem, findItem, equip } from '../rpg/inventory.js';
 import { PLACE, U, height } from '../world/hrimdal.js';
@@ -45,7 +45,7 @@ export const attract = {
     addItem(st, 'hunting_bow', 1, { quiet: true }); addItem(st, 'iron_arrow', 40, { quiet: true }); st.flags.freezeTime = true; ctx.state = st; ctx.player = null;
     ctx.mode = { kind: 'campaign', attract: true }; campaign.enter({ fresh: true }); if (ctx.hud) ctx.hud.show(false);
     shot = 0; t = 0; cur = null; mx = null;
-    el = document.createElement('div'); el.className = 'sly attract'; Object.assign(el.style, { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: 16, font: '600 clamp(14px, 2.2vh, 26px) system-ui, sans-serif', color: '#e8eef6', textShadow: '0 2px 6px #000' });
+    el = document.createElement('div'); el.className = 'sly attract' + langClass(); el.dir = E.lang ? E.lang.dir : 'ltr'; Object.assign(el.style, { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: 16, font: '600 clamp(14px, 2.2vh, 26px) system-ui, sans-serif', color: '#e8eef6', textShadow: '0 2px 6px #000' });
     const tag = document.createElement('div'); Object.assign(tag.style, { position: 'absolute', left: '5%', top: '5%', padding: '.2em .7em', border: '2px solid #8fd8ff', borderRadius: '.3em', color: '#8fd8ff', letterSpacing: '.2em' }); tag.textContent = T('attract.demo'); el.appendChild(tag);
     this.press = document.createElement('div'); Object.assign(this.press.style, { position: 'absolute', left: 0, right: 0, bottom: '7%', textAlign: 'center' }); el.appendChild(this.press);
     this.logoEl = document.createElement('div'); Object.assign(this.logoEl.style, { position: 'absolute', left: 0, right: 0, top: '30%', textAlign: 'center', font: '600 clamp(40px, 10vh, 120px) Georgia, serif', letterSpacing: '.12em', display: 'none' }); this.logoEl.textContent = T('game.title'); const sub = document.createElement('div'); sub.style.font = 'italic clamp(16px, 3vh, 34px) Georgia, serif'; sub.textContent = T('game.tagline'); this.logoEl.appendChild(sub); el.appendChild(this.logoEl);
@@ -65,5 +65,5 @@ export const attract = {
   draw(r) { campaign.draw(r); }
 };
 export const attractShot = () => shot;
-/** a real pad's button or stick (the autopilot's own taps are not input) */
-function padPoke() { const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps || []) { if (!p) continue; if (p.buttons.some(b => b && b.pressed)) return true; if (p.axes.some(a => Math.abs(a) > .5)) return true; } return false; }
+/** a real pad's button or stick (the autopilot's own taps are not input); PS (button 16) is the hub's, so it never ends the demo */
+function padPoke() { const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps || []) { if (!p) continue; if (p.buttons.some((b, i) => i !== 16 && b && b.pressed)) return true; if (p.axes.some(a => Math.abs(a) > .5)) return true; } return false; }

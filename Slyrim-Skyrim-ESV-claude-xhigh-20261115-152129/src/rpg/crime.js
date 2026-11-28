@@ -30,7 +30,7 @@ export function witnesses(o = {}) {
 }
 export function addBounty(n, kind) {
   const st = S(); if (!st || n <= 0 || (ctx.mode && ctx.mode.kind !== 'campaign')) return;
-  st.bounty += n; bus.emit('note', { id: 'note.crime', v: { bounty: st.bounty }, cls: 'danger' }); bus.emit('crime', { kind, n, bounty: st.bounty });
+  st.bounty += n; bus.emit('note', { id: 'note.crime', v: { count: st.bounty }, cls: 'danger' }); bus.emit('crime', { kind, n, bounty: st.bounty });
   if (st.bounty > 1000) st.flags.guardsHostile = true;
 }
 function onSteal(e) { if (e.quiet) return; const st = S(); st.stats.stolen++; if (witnesses().length) addBounty(bountyFor('theft', e.value || 0), 'theft'); }
@@ -56,12 +56,12 @@ export function goJail() {
   st.time += days * 1440; st.flags.guardsHostile = false; endArrest();
   const lh = ctx.placeMarks && ctx.placeMarks.greystead && ctx.placeMarks.greystead.jailOut;
   ctx.goWorld('hrimdal', lh || { x: 980 * 16, y: 790 * 16, facing: Math.PI / 2 });
-  ctx.game.after(.6, () => { bus.emit('banner', { id: 'note.jail_out', v: { days } }); if (n) bus.emit('note', { id: 'note.items_taken' }); bus.emit('note', { id: 'note.jail_skill', v: { skill: T('skill.' + skill) } }); });
+  ctx.game.after(.6, () => { bus.emit('banner', { id: 'note.jail_out', v: { count: days } }); if (n) bus.emit('note', { id: 'note.items_taken' }); bus.emit('note', { id: 'note.jail_skill', v: { skill: T('skill.' + skill) } }); });
   bus.emit('jail', { days });
 }
 function resist() { S().flags.guardsHostile = true; if (arresting) { arresting.angry = true; arresting.aware = 1; } endArrest(); bus.emit('note', { id: 'note.resist', cls: 'danger' }); }
 dlg('arrest', { greet: () => 'stop', leave: false, noBye: true,
-  nodes: { stop: { say: ['stop'], v: () => ({ fine: S().bounty }) }, paid: { say: ['paid'], end: true }, no_gold: { say: ['no_gold'] }, jail: { say: ['jail'], end: true, do: () => ctx.game.after(.3, goJail) }, resist: { say: ['resist'], end: true, do: () => resist() } },
+  nodes: { stop: { say: ['stop'], v: () => ({ count: S().bounty }) }, paid: { say: ['paid'], end: true }, no_gold: { say: ['no_gold'] }, jail: { say: ['jail'], end: true, do: () => ctx.game.after(.3, goJail) }, resist: { say: ['resist'], end: true, do: () => resist() } },
   choices: [{ t: 'pay', do: () => payFine() ? 'paid' : 'no_gold' }, { t: 'jail', go: 'jail' }, { t: 'resist', go: 'resist' }] });
 
 /* ---- the brawl (SQ07): fists only, ends at 10% health, no bounty ---- */

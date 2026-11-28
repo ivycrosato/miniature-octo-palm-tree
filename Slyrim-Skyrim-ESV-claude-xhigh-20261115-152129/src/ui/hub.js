@@ -47,7 +47,7 @@ export function openItems(o = {}) {
   }, items(s) {
     const L = list();
     if (!L.length) { kit.el('div', 'row off', s.list, T('items.none')); s.det.textContent = ''; return []; }
-    return L.map(it => { const sl = equippedSlots(S(), it.uid), tag = sl.includes('right') && sl.includes('left') ? T('items.both') : sl.includes('right') ? T('items.right') : sl.includes('left') ? T('items.left') : sl.length ? T('items.worn') : it.n > 1 ? '×' + it.n : '';
+    return L.map(it => { const sl = equippedSlots(S(), it.uid), tag = sl.includes('right') && sl.includes('left') ? T('items.both') : sl.includes('right') ? T('items.right') : sl.includes('left') ? T('items.left') : sl.length ? T('items.worn') : it.n > 1 ? '×' + num(it.n) : '';
       const r = kit.row(s.list, itemName(it), tag, (it.stolen ? 'stolen ' : '') + (S().favs.includes('item:' + it.uid) ? 'fav' : '')); return { el: r, it, onPick: () => act(s, it, 'right'), onFocus: () => {}, onAlt: { m_left: () => act(s, it, 'left'), m_drop: () => drop(s, it), m_fav: () => { toggleFav(S(), 'item:' + it.uid); s.rebuild(); } } }; });
   }, onFocus(i, s) { const r = s.rows[i]; if (r) detail(s.det, r.it); },
   info: () => T('items.carry', { w: num(carried(S())), max: num(carryMax(S())) }),
@@ -63,13 +63,14 @@ export function detail(box, it, o = {}) {
   const cv = kit.el('canvas', '', box); cv.width = cv.height = 128; Object.assign(cv.style, { width: '4.2em', height: '4.2em', float: 'right', animation: 'slyspin 6s linear infinite' }); drawItem(cv.getContext('2d'), it.id, 128, it.brew);
   if (!document.getElementById('slyspin')) { const st = document.createElement('style'); st.id = 'slyspin'; st.textContent = '@keyframes slyspin{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}'; document.head.appendChild(st); }
   kit.el('h2', '', box, itemName(it));
-  const stat = (k, v, cmp) => { const r = kit.el('div', 'stat', box); kit.el('span', 'muted', r, T(k)); const vv = kit.el('span', '', r, String(v)); if (cmp) { const a = kit.el('span', cmp > 0 ? 'up' : 'down', vv, '  ' + (cmp > 0 ? '▲ ' : '▼ ') + Math.abs(cmp)); void a; } };
+  const n1 = v => E.lang.num(v, { maximumFractionDigits: 1 });   // (weight, value, damage in the player's digits: 0,5 in German)
+  const stat = (k, v, cmp) => { const r = kit.el('div', 'stat', box); kit.el('span', 'muted', r, T(k)); const vv = kit.el('span', '', r, typeof v === 'number' ? n1(v) : String(v)); if (cmp) { const a = kit.el('span', cmp > 0 ? 'up' : 'down', vv, '  ' + (cmp > 0 ? '▲ ' : '▼ ') + n1(Math.abs(cmp))); void a; } };
   if (d.cat === 'weapon' && d.type !== 'arrow') { const cur = hand(S(), 'right'), cd = cur.kind === 'weapon' || cur.kind === 'bow' ? cur.def.dmg * (1 + .1 * (cur.item.tier || 0)) : 3; const v = Math.round(d.dmg * (1 + .1 * (it.tier || 0))); stat('stat.damage', v, isEquipped(S(), it.uid) ? 0 : Math.round(v - cd)); }
-  if (d.type === 'arrow') stat('stat.damage', '+' + d.dmg);
+  if (d.type === 'arrow') stat('stat.damage', E.lang.num(d.dmg, { signDisplay: 'always' }));
   if (d.cat === 'armour' && d.armor) { const worn = S().inv.find(x => x.uid === S().eq[d.slot === 'shield' ? 'left' : d.slot]); const wd = worn && idef(worn); const v = Math.round(d.armor * (1 + .1 * (it.tier || 0))), w = wd && wd.armor ? Math.round(wd.armor * (1 + .1 * (worn.tier || 0))) : 0; stat('stat.armour', v, isEquipped(S(), it.uid) ? 0 : v - w); }
-  if (d.block) stat('stat.block', Math.round(d.block * 100) + '%');
+  if (d.block) stat('stat.block', E.lang.num(d.block, { style: 'percent' }));
   const fx = it.brew ? it.brew.effects : d.effects;
-  if (fx) for (const f of fx) stat('effect.' + f.e, f.mag + (f.dur ? '  ' + T('stat.seconds', { s: f.dur }) : ''));
+  if (fx) for (const f of fx) stat('effect.' + f.e, num(f.mag) + (f.dur ? '  ' + T('stat.seconds', { s: f.dur }) : ''));
   if (d.cat === 'ingredient') { const k = knownEffects(S(), it.id); kit.el('p', 'muted', box, k.map(e => e ? T('effect.' + e) : '?').join('  ·  ')); }
   stat('stat.weight', d.quest ? 0 : d.w); stat('stat.value', valueOf(it));
   kit.el('p', '', box, itemDesc(it));
@@ -91,7 +92,7 @@ export function openMagic() {
       onPick: () => { st.shout = sh.id; s.rebuild(); }, onAlt: { m_drop: () => { unlockNext(sh.id); s.rebuild(); }, m_fav: () => { toggleFav(st, 'shout:' + sh.id); s.rebuild(); } } }));
   }, onFocus(i, s) {
     const r = s.rows[i], box = s.det; box.textContent = ''; if (!r) { kit.el('p', 'muted', box, T('magic.none')); return; } const st = S();
-    if (r.sp) { const sp = get('spell', r.sp); kit.el('h2', '', box, T('spell.' + r.sp + '.name')); kit.el('div', 'stat', box).append(T('magic.cost'), ' ', String(sp.cost) + (sp.use === 'stream' ? T('magic.per_second') : '')); kit.el('p', '', box, T('spell.' + r.sp + '.desc')); kit.el('p', 'muted', box, T('skill.' + sp.skill)); return; }
+    if (r.sp) { const sp = get('spell', r.sp); kit.el('h2', '', box, T('spell.' + r.sp + '.name')); kit.el('div', 'stat', box, T(sp.use === 'stream' ? 'magic.cost_stream' : 'magic.cost_line', { cost: sp.cost })); kit.el('p', '', box, T('spell.' + r.sp + '.desc')); kit.el('p', 'muted', box, T('skill.' + sp.skill)); return; }
     const sh = get('shout', r.sh); kit.el('h2', '', box, T('shout.' + r.sh + '.name')); kit.el('p', '', box, T('shout.' + r.sh + '.desc'));
     sh.words.forEach((w, i) => { const stw = st.words[w]; const line = kit.el('div', 'stat', box); kit.el('span', stw === 'free' ? 'good' : 'muted', line, stw ? T('word.' + w) + '  ·  ' + T('word.' + w + '.mean') : T('magic.unknown')); kit.el('span', stw === 'free' ? 'good' : 'gold', line, stw === 'free' ? T('magic.free') : stw === 'locked' ? T('magic.unlock_cost') : ''); void i; });
     kit.el('p', 'muted', box, T('magic.souls', { count: st.souls }));
@@ -113,7 +114,7 @@ export function openSkills() {
   return kit.open({ id: 'skills', grid: 3, build(s) {
     const st = S(), h = kit.header(s, T('hub.skills'), groups.map(g => T('group.' + g)), tab, k => { tab = k; s.i = 0; s.rebuild(); }); kit.el('span', 'gold', h, T('skills.points', { count: st.perkPts }));
     const body = kit.el('div', 'body', s.root); body.style.bottom = 'calc(5% + 7em)';
-    s.cols = GROUPS[groups[tab]].map(sk => { const c = kit.el('div', 'col panel', body); c.style.alignItems = 'center'; c.style.padding = '.5em'; kit.el('div', 't', c, T('skill.' + sk) + ' ' + st.skills[sk].lv); const b = kit.el('div', 'bar', c); b.style.width = '80%'; const i = kit.el('i', '', b); i.style.width = st.skills[sk].xp / skillNeed(st.skills[sk].lv) * 100 + '%'; i.style.background = '#8fd8ff'; return c; });
+    s.cols = GROUPS[groups[tab]].map(sk => { const c = kit.el('div', 'col panel', body); c.style.alignItems = 'center'; c.style.padding = '.5em'; kit.el('div', 't', c, T('skill.' + sk) + ' ' + num(st.skills[sk].lv)); const b = kit.el('div', 'bar', c); b.style.width = '80%'; const i = kit.el('i', '', b); i.style.width = st.skills[sk].xp / skillNeed(st.skills[sk].lv) * 100 + '%'; i.style.background = '#8fd8ff'; return c; });
     s.det = kit.el('div', 'panel detail', s.root); Object.assign(s.det.style, { position: 'absolute', left: '5%', right: '5%', bottom: 'calc(5% + 2.4em)', height: '4.2em' });
   }, items(s) {
     const st = S(), sk = GROUPS[groups[tab]], perks = sk.map(k => all('perk').filter(p => p.skill === k)), out = [];
@@ -121,7 +122,7 @@ export function openSkills() {
       const p = perks[c][row]; if (!p) { out.push({ el: kit.el('div', '', s.cols[c]), skip: true }); continue; }
       const stt = perkStatus(st, p.id), r = perkRank(st, p.id), star = kit.el('div', 'row', s.cols[c]); star.style.justifyContent = 'center'; star.style.minWidth = '80%';
       const dot = kit.el('span', '', star, r >= p.ranks ? '★' : r > 0 ? '★' : stt === 'ok' ? '✦' : '·'); dot.style.color = r > 0 ? '#f2b23c' : stt === 'ok' ? '#8fd8ff' : '#4a5a70'; dot.style.fontSize = '1.4em';
-      kit.el('span', r > 0 ? '' : 'muted', star, T('perk.' + p.id + '.name') + (p.ranks > 1 ? ' ' + r + '/' + p.ranks : ''));
+      kit.el('span', r > 0 ? '' : 'muted', star, T('perk.' + p.id + '.name') + (p.ranks > 1 ? ' ' + num(r) + '/' + num(p.ranks) : ''));
       out.push({ el: star, p: p.id, onPick: () => { if (takePerk(st, p.id)) { ctx.audio && ctx.audio.sting('perk'); s.rebuild(); } else ctx.audio && ctx.audio.ui('deny'); } });
     }
     // (the grid reads row by row: three columns, the skills; four rows, the perks)
@@ -131,7 +132,7 @@ export function openSkills() {
 }
 export function openLevelUp(then) {
   return kit.open({ id: 'levelup', grid: 3, build(s) { kit.header(s, T('levelup.title', { level: S().level + 1 })); kit.el('p', 'muted center-text', s.root, T('levelup.text')).style.cssText = 'position:absolute;left:0;right:0;top:16%'; s.grid = kit.el('div', 'tiles', s.root); Object.assign(s.grid.style, { position: 'absolute', left: '0', right: '0', top: '30%' }); },
-    items(s) { const st = S(); return ['hp', 'mp', 'sp'].map(a => { const t = kit.el('div', 'tile', s.grid); kit.el('div', '', t, T('attr.' + a)); kit.el('div', 'muted', t, maxOf(st, a) + ' → ' + (maxOf(st, a) + 10)); return { el: t, onPick: () => { takeLevel(st, a); kit.close(s); if (st.levelsDue > 0) openLevelUp(then); else if (then) then(); } }; }); },
+    items(s) { const st = S(); return ['hp', 'mp', 'sp'].map(a => { const t = kit.el('div', 'tile', s.grid); kit.el('div', '', t, T('attr.' + a)); kit.el('div', 'muted', t, num(maxOf(st, a)) + ' → ' + num(maxOf(st, a) + 10)); return { el: t, onPick: () => { takeLevel(st, a); kit.close(s); if (st.levelsDue > 0) openLevelUp(then); else if (then) then(); } }; }); },
     actions: [['confirm', 'ui.select', s => s.pick()], ['cancel', 'ui.later', s => kit.close(s)]] });
 }
 

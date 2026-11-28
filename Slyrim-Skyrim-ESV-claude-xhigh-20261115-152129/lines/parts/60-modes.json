@@ -29,9 +29,9 @@
   "together.same_coop": "Same Screen Co-op",
   "together.same_versus": "Same Screen Versus",
   "together.split_coop": "Split Screen Co-op",
-  "join.how": "Press Start on a free controller, or press 2 on the keyboard, to join. Left and right change the kit.",
+  "join.how": "Press {pad} on a free controller, or press {keys} on the keyboard, to join. Left and right change the kit.",
   "join.player": "Player {n}",
-  "join.press": "Press Start or 2 to join.",
+  "join.press": "Press {pad} or {keys} to join.",
   "join.kit.warrior": "Warrior",
   "join.kit.mage": "Mage",
   "join.kit.thief": "Thief",
@@ -48,8 +48,5 @@
   "attract.press_button": "Press any button",
   "attract.press_key": "Press any key",
   "enemy.person": "Person"
- },
- "names": [
-  "Dragon Hunt"
- ]
+ }
 }
