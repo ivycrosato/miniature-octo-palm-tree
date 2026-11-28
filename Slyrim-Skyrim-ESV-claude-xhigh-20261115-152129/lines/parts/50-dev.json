@@ -166,7 +166,7 @@
   "dev.about.f_model": "Model",
   "dev.about.v_model": "Anthropic, Claude, reasoning effort xhigh",
   "dev.about.f_usage": "Usage",
-  "dev.about.v_usage": "added on import",
+  "dev.about.v_usage": "Not recorded",
   "dev.about.h_source": "Source Information",
   "dev.about.h_testing": "Testing Feedback",
   "dev.about.h_engine": "Engine Feedback",
@@ -231,7 +231,6 @@
  },
  "names": [
   "my-3D2dge",
-  "52in1",
-  "Dev Tools"
+  "52in1"
  ]
 }

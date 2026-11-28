@@ -41,7 +41,7 @@ export const pauseEntries = [];   // [lineId, fn, show()]
 export function setupSystems() {
   const g = ctx.game, S = g.saves;
   S.slots = 7; S.version = SAVE_VERSION; S.migrate = migrate;
-  S.write = () => { const st = ctx.state; snapshotPos(); const p = st.pos ? placeAt(st.pos[0] / M, st.pos[1] / M) : null; return { data: JSON.parse(JSON.stringify(st)), place: p ? T('place.' + p.id) : T('place.' + (ctx.worldId || 'hrimdal')), level: st.level }; };
+  S.write = () => { const st = ctx.state; snapshotPos(); const p = st.pos ? placeAt(st.pos[0] / M, st.pos[1] / M) : null; return { data: JSON.parse(JSON.stringify(st)), place: 'place.' + (p ? p.id : ctx.worldId || 'hrimdal'), level: st.level }; };   // (the place's id: the save screen shows it in the language of the moment, engine PATCH 14)
   S.read = sv => { loadState(sv.data); };
   ctx.newGame = o => { ctx.state = newState(o); ctx.player = null; bus.emit('new_game', { state: ctx.state }); g.go('play', { fresh: true }); };
   titleActions.push(['menu.continue', () => { const l = S.latest(); if (l) S.load(l.slot); }, () => !!S.latest()]);
@@ -51,7 +51,7 @@ export function setupSystems() {
   pauseEntries.push(['menu.help', fromPause(helpScreen)], ['menu.about', fromPause(aboutScreen)], ['menu.dev', fromPause(openDev), () => !ctx.session]);
   ctx.startAttract = () => g.go('attract');
   titleActions.push(['menu.challenges', challengesScreen], ['menu.together', togetherScreen]);
-  ctx.titleLate = () => { titleActions.push(['menu.settings', () => g.shell.show('settings')], ['menu.help', helpScreen], ['menu.about', aboutScreen]); };
+  ctx.titleLate = () => { titleActions.push(['menu.settings', () => g.shell.show('settings')], ['engine.shell.language', () => g.shell._languages(), () => E.lang.offer()], ['menu.help', helpScreen], ['menu.about', aboutScreen]); };   // (the Language menu: the page's languages, while the address names none)
   ctx.pauseItems = () => {
     if (ctx.session) return [];
     const out = [];

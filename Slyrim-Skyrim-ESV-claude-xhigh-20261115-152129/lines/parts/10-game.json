@@ -16,7 +16,10 @@
   "note.quest_new": "New quest: {quest}.",
   "note.quest_done": "Quest done: {quest}.",
   "note.quest_stage": "{text}",
-  "note.crime": "Bounty: {bounty} gold.",
+  "note.crime": {
+   "one": "Bounty: {count} gold.",
+   "other": "Bounty: {count} gold."
+  },
   "note.stolen": "You stole {item}.",
   "note.not_enough_stamina": "Not enough stamina.",
   "note.not_enough_magicka": "Not enough magicka.",

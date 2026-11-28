@@ -3,7 +3,7 @@
 // has a prompt bar of its actions in the glyphs of the device used last, each clickable. Back always goes back one screen.
 import { E } from '../core/engine.js';
 import { ctx } from '../core/ctx.js';
-import { T } from '../core/text.js';
+import { T, langClass } from '../core/text.js';
 import { injectCss } from './theme.js';
 
 export const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; };
@@ -25,7 +25,7 @@ export function hostEl() { if (!host) { injectCss(); host = document.getElementB
 export class Screen {
   constructor(spec) {
     this.spec = spec; this.id = spec.id; this.i = spec.focus || 0; this.input = spec.input || null;
-    this.root = el('div', 'sly screen ' + (spec.cls || ''), hostEl()); this.root.dir = E.lang ? E.lang.dir : 'ltr';
+    this.root = el('div', 'sly screen ' + (spec.cls || '') + langClass(), hostEl()); this.root.dir = E.lang ? E.lang.dir : 'ltr';
     if (spec.rect) Object.assign(this.root.style, { left: spec.rect[0] * 100 + '%', top: spec.rect[1] * 100 + '%', width: spec.rect[2] * 100 + '%', height: spec.rect[3] * 100 + '%' });
     this.bar = null; this._dev = null; this.rows = [];
     this.root.addEventListener('wheel', e => { if (this.spec.onWheel) this.spec.onWheel(e.deltaY > 0 ? 1 : -1, this); else this.move(e.deltaY > 0 ? 1 : -1); e.preventDefault(); }, { passive: false });

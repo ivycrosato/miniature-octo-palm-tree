@@ -15,14 +15,15 @@ export function lockScreen(level, onOpen, o = {}) {
   const L = { a: 0, turn: 0, strain: 0, shake: 0, broke: 0 };
   if (count(st, 'lock_pick') < 1 && !st.cheats.picks) { bus.emit('note', { id: 'note.need_pick' }); return null; }
   let mouse = null;
+  const how = s => { const k = kit.keyOf(s.I.lastDevice === 'gamepad' ? 'm_right' : 'right', s.I); if (k !== s.howKey) { s.howKey = k; s.how.textContent = T('lock.how_turn', { key: k }); } };   // (the turn: R2 on a pad, D on the keys)
   const scr = kit.open({ id: 'lock', cls: 'dim', build(s) {
     const m = kit.el('div', 'modal panel', s.root); m.style.width = 'min(80%, 24em)';
     const h = kit.el('div', 'stat', m); kit.el('span', 't', h, T('lock.title', { level: T('lock.' + level) })); s.picks = kit.el('span', 'muted', h, '');
     s.cv = kit.el('canvas', '', m); s.cv.width = s.cv.height = 400; Object.assign(s.cv.style, { width: '100%', aspectRatio: '1', display: 'block' });
-    kit.el('p', 'muted', m, T('lock.how_move')); kit.el('p', 'muted', m, T('lock.how_turn', { key: kit.keyOf('right', s.I) }));
+    kit.el('p', 'muted', m, T('lock.how_move')); s.how = kit.el('p', 'muted', m); s.howKey = null; how(s);
     s.cv.addEventListener('mousemove', e => { const r = s.cv.getBoundingClientRect(); mouse = ((e.clientX - r.left) / r.width - .5) * 2; });
   }, items() { return []; }, update(dt, s) {
-    const I = s.I;
+    const I = s.I; how(s);
     if (mouse !== null) L.a = Math.max(-90, Math.min(90, mouse * 100));
     if (I.padMove[0] || I.padMove[1]) L.a = Math.max(-90, Math.min(90, Math.atan2(I.padMove[0], -I.padMove[1]) * 180 / Math.PI));
     if (I.down('left') && !I.padMove[0]) L.a = Math.max(-90, L.a - 60 * dt);

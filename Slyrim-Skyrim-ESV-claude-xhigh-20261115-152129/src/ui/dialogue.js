@@ -11,7 +11,7 @@ import * as kit from './kit.js';
 import { posOf } from '../combat/core.js';
 
 export const dlg = (npc, spec) => def('dialogue', npc, spec);
-const seg = s => (typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter(E.lang ? E.lang.code : 'en', { granularity: /^(ar|fa|ur)/.test(E.lang ? E.lang.code : '') ? 'word' : 'grapheme' }).segment(s)].map(x => x.segment) : Array.from(s));
+const seg = s => E.lang ? E.lang.pieces(s) : Array.from(s);   // (whole letters; whole words in every Arabic-script language)
 const line = (npc, id, v) => { const shared = id.startsWith('@'); return T(shared ? 'dlg.' + id.slice(1) : 'dlg.' + npc + '.' + id, v); };
 let cur = null;
 /** talk to a being (a person with data.npc, or a guard) */
@@ -50,7 +50,8 @@ function show(s, id) {
 }
 function page(s) {
   const C = cur, n = C.D.nodes[C.node] || {}, text = line(C.npc, C.pages[C.page], n.v ? n.v(C.b) : undefined);
-  C.text = text; C.parts = seg(text); C.shown = 0; C.t = 0; C.choosing = false; C.rate = Math.max(.4, C.parts.length / Math.max(1, text.length));
+  C.text = text; C.parts = seg(text); C.shown = 0; C.t = 0; C.choosing = false;
+  const n0 = (E.lang && E.lang.sourceLength(text)) || text.length; C.rate = C.parts.length / Math.max(1, n0);   // (a translation types over the original's time)
   s.list.textContent = ''; s.rows = []; s.say.textContent = '';
   if (ctx.audio) ctx.audio.voice(C.npc, text, C.b);
   bus.emit('say', { npc: C.npc, text });

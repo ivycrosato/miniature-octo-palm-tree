@@ -30,12 +30,13 @@ export function joinScreen(modeKey, o) {
   for (const I of g.players.slice(1)) add(I);
   ctx.joinOpen = true;
   return kit.open({ id: 'join', cls: 'dim', build(s) {
-    const m = kit.el('div', 'modal panel', s.root); Object.assign(m.style, { width: 'min(92%, 50em)' }); kit.el('h2', '', m, T('together.' + modeKey)); kit.el('p', 'muted', m, T('join.how'));
+    const m = kit.el('div', 'modal panel', s.root); Object.assign(m.style, { width: 'min(92%, 50em)' }); kit.el('h2', '', m, T('together.' + modeKey)); const keys = { pad: g.input.codeLabel('Pad9'), keys: g.input.codeLabel('Digit2') };   // (who joins: Start on a free pad, 2 on the keyboard)
+    kit.el('p', 'muted', m, T('join.how', keys));
     const row = kit.el('div', 'stats', m); Object.assign(row.style, { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '.6em' });
     for (let i = 0; i < 4; i++) {
       const I = g.players[i], sl = I && slots.get(I), c = kit.el('div', 'panel', row); c.style.padding = '.6em'; c.style.borderColor = E.PLAYER_COLORS[i];
       const h = kit.el('b', '', c, T('join.player', { n: i + 1 })); h.style.color = E.PLAYER_COLORS[i];
-      if (!I) { kit.el('p', 'muted', c, T('join.press')); continue; }
+      if (!I) { kit.el('p', 'muted', c, T('join.press', keys)); continue; }
       kit.el('p', '', c, '◂ ' + T('join.kit.' + KITS[sl.kit]) + ' ▸'); kit.el('p', 'muted', c, T('join.kit.' + KITS[sl.kit] + '.desc')); kit.el('p', sl.ready ? 'good' : 'muted', c, T(sl.ready ? 'join.ready' : 'join.not_ready', { key: I.label ? I.label('confirm') : '' }));
     }
     const n = g.players.length; kit.el('p', 'muted', m, n < 2 ? T('join.need_two') : T('join.start_when'));

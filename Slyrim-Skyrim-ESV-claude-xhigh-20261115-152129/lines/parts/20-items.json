@@ -243,5 +243,17 @@
   "cat.material": "Materials",
   "cat.misc": "Misc",
   "cat.all": "All"
+ },
+ "max": {
+  "cat.weapon": 12,
+  "cat.armour": 12,
+  "cat.potion": 12,
+  "cat.food": 12,
+  "cat.ingredient": 12,
+  "cat.book": 12,
+  "cat.key": 12,
+  "cat.material": 12,
+  "cat.misc": 12,
+  "cat.all": 12
  }
 }
