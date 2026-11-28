@@ -169,7 +169,13 @@
   "hud.w": 2,
   "hud.dev": 5,
   "menu.continue": 16,
-  "menu.new_game": 16
+  "menu.new_game": 16,
+  "round.stat.glory": 16,
+  "round.stat.damage": 16,
+  "round.stat.kills": 16,
+  "round.stat.sneak": 16,
+  "round.award.killer": 24,
+  "round.award.unseen": 24
  },
  "names": [
   "Slyrim",
@@ -211,5 +217,5 @@
   "ELM",
   "HVIS"
  ],
- "brief": "Slyrim is an open-world fantasy action RPG set in Hrimdal, a cold valley in the far north. The player is a courier who learns to shout with the voice of dragons and kills the old dragon Jarnorm. Every line uses a plain, technical style (ASD-STE100): short active sentences, plain words, no jokes, puns, idioms or dramatic flair. Keep that plain style in the translation. The title 'Slyrim' joins the English word 'sly' with the name of the game that inspired it; keep the title as written. The player character's body type is the player's choice; lines address the player as 'you' and never depend on gender. Use one form of 'you' for the player; people in the valley speak directly and politely. VAR, KOLT, BRASK, SKARD, ELM and HVIS are words of an invented dragon language: do not translate them.\n\nWho speaks: a line whose id starts dlg.<person>. is that person speaking to the player; dlg.<person>.c_ lines and dlg.c. lines are the player's own replies to them. dlg.guard. and dlg.arrest. lines are the town guards. Lines whose ids start note., tut., help. and quest. are the game speaking to the player. The bark lines (dlg.<person>.bark1 and the like) are said aloud, as a subtitle, when the player walks past.\n\nVoices: Reeve Ylva and Steward Gunnar are formal and brief. Captain Leif and the guards are curt. The Elders (Halvar, Ingrid and Tormod) speak slowly and formally. Sigrun speaks plainly, to the player as a peer. The townsfolk are friendly."
+ "brief": "Slyrim is an open-world fantasy action RPG set in Hrimdal, a cold valley in the far north. The player is a courier who learns to shout with the voice of dragons and kills the old dragon Jarnorm. Every line uses a plain, technical style (ASD-STE100): short active sentences, plain words, no jokes, puns, idioms or dramatic flair. Keep that plain style in the translation. The title 'Slyrim' joins the English word 'sly' with the name of the game that inspired it; keep the title as written. The player character's body type is the player's choice; lines address the player as 'you' and never depend on gender. Use one form of 'you' for the player; people in the valley speak directly and politely. VAR, KOLT, BRASK, SKARD, ELM and HVIS are words of an invented dragon language: do not translate them.\n\nWho speaks: a line whose id starts dlg.<person>. is that person speaking to the player; dlg.<person>.c_ lines and dlg.c. lines are the player's own replies to them, except dlg.c.bark_dragon, a bark that any townsperson says aloud. dlg.guard. and dlg.arrest. lines are the town guards. Lines whose ids start note., tut., help. and quest. are the game speaking to the player. The bark lines (dlg.<person>.bark1 and the like) are said aloud, as a subtitle, when the player walks past.\n\nVoices: Reeve Ylva and Steward Gunnar are formal and brief. Captain Leif and the guards are curt. The Elders (Halvar, Ingrid and Tormod) speak slowly and formally. Sigrun speaks plainly, to the player as a peer. The townsfolk are friendly."
 }

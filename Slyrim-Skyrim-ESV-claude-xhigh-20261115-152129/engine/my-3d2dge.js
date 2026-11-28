@@ -1812,7 +1812,8 @@ Object.assign(ENGINE_LINES, {
   'engine.controls.saved': '{action}: {key}. Saved.',
   'engine.calibrate.how': 'Tap on each click you hear, in time with it, not before ({taps} of 8). The higher click starts each bar.',
   'engine.calibrate.done': 'Your sound comes {ms} ms after the beat. Keep it, or tap on to measure again.', 'engine.calibrate.tap': 'Tap',
-  'engine.note.fullscreen_blocked': 'Full screen not allowed here', 'engine.note.pad_lost': 'Controller disconnected', 'engine.note.pad_lost_text': 'Press a button on a controller to use it, or play on.',
+  'engine.note.fullscreen_blocked': 'Full screen not allowed here', 'engine.note.pad_lost': 'Controller disconnected', 'engine.note.pad_lost_player': '{player}: controller disconnected',   // (PATCH 15: pad_lost_player)
+  'engine.note.pad_lost_text': 'Press a button on a controller to use it, or play on.',
   'engine.note.back_again': 'Back again to leave', 'engine.note.joined': '{player} joined', 'engine.note.paused_how': 'Press Esc or Start', 'engine.touch.start': 'Start', 'engine.touch.start_label': 'Start or menu', 'engine.note.zoom': 'Zoom {zoom}x', 'engine.note.zoom_min': 'Zoom {zoom}x min', 'engine.note.zoom_max': 'Zoom {zoom}x max', 'engine.corner.menu': 'Menu',
   // save slots (game.saves)
   'engine.saves.auto': 'Autosave', 'engine.saves.slot': 'Slot {n}', 'engine.saves.empty': 'Empty', 'engine.saves.damaged': 'Damaged: it cannot be read',
@@ -4205,7 +4206,7 @@ function _vpCam(game, v, dt) {   // (game.cam's rules in the viewport's size: ce
 HOOKS.input.push((game, dt) => {
   const P = game._players; if (!P || (P.length < 2 && !game._join)) return;
   for (const q of P.slice(1)) {
-    if (q.padLost) { game._autoPause('controller'); game.note(q.name + ': CONTROLLER DISCONNECTED', 2.5); }
+    if (q.padLost) { game._autoPause('controller'); game.note(E.lang.upper(ENG('note.pad_lost_player', { player: q.name })), 2.5); }   // (PATCH 15: a line, not English)
     if (game.scene && game.scene.pausable && q.pressed('pause')) { game.paused = !game.paused; game.pauseReason = game.paused ? 'player' : null; game.pausedBy = q.player; game.audio.sfx('pause'); q.consumeAll(); }
   }
   const I = P[0], was = game._p1 || [I.lastDevice, I.padIndex, I.aimSource]; game._p1 = [I.lastDevice, I.padIndex, I.aimSource];

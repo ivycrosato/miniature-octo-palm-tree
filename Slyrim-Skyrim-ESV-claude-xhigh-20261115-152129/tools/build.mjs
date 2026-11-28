@@ -16,6 +16,9 @@ const esc = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--
 /** what a line of one or two words is (languages.md: "Fire" alone can be a verb or a noun): the first pattern matching
  *  its id gives the note; a function gets the match and the lines */
 const NOTES = [
+  [/^items\.(right|left)$/, 'A tag on an item in the list: the player holds it in the right (or left) hand.'],
+  [/^engine\.shell\.(app|not_here)$/, "The Full screen setting's state when it cannot change: App means the game was opened from the home screen; Not here means this browser does not allow full screen."],
+  [/^menu\.title$/, 'A button that leaves the game and goes back to the title screen.'],
   [/^game\.title$/, "The game's title, as written."], [/^title\./, 'A label on the title screen.'], [/^tip\./, 'A loading tip on the boot screen.'], [/^boot\./, 'A status line on the loading screen.'],
   [/^hud\.[nesw]$/, 'A compass point on the compass bar: the first letter of north, east, south or west.'], [/^hud\.dev$/, 'A tag on the screen while the developer tools are on.'],
   [/^engine\.shell\.(on|off)$/, "A setting's state: switched on or off."], [/^engine\.shell\.distance$/, 'A distance on the screen: {m} is the number of metres.'],

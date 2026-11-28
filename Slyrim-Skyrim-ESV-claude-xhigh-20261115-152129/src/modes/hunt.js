@@ -121,7 +121,8 @@ function stepRules(dt) {
 function ghostFor(id, o = {}) {
   let g = H.ghosts.get(id); if (g) return g;
   const p = H.info && H.info.players.find(q => q.id === id), seat = H.info ? Math.max(0, H.info.players.indexOf(p)) : 1, color = (p && p.color) || E.PLAYER_COLORS[seat % 4];
-  const rig = makeRig({}, { size: 1.05, outfit: 'tunic', colors: { cloth: color, hair: '#4a3020', skin: '#e8b996' } }); rig.o.weapon = 'sword';
+  // (seeded: an unseeded rig draws Math.random once, and a ghost can arrive before the start, at a different time on each copy)
+  const rig = makeRig({}, { size: 1.05, outfit: 'tunic', colors: { cloth: color, hair: '#4a3020', skin: '#e8b996' }, rig: { seed: 1 + seat } }); rig.o.weapon = 'sword';
   const W = ctx.world, a = W.mob({ x: START.x * U, y: START.y * U, rig, r: 4.5, half: 9, mass: 1, fly: true });
   try { a.col.setSensor(true); } catch (e) { /* (an older Rapier: the ghost still changes nothing in the rules) */ }
   a.fade = o.solid ? 1 : .45;

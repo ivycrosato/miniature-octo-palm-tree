@@ -107,7 +107,7 @@ function shoutSound(ac, o, t, id, words, learn) {
 const SCRIPT = { cjk: /[぀-ヿ㐀-鿿가-힯]/, arabic: /[؀-ۿ]/,
   // scripts whose letters and marks join into one written syllable: a chirp per grapheme, not every other letter
   built: /[\p{sc=Deva}\p{sc=Beng}\p{sc=Guru}\p{sc=Gujr}\p{sc=Orya}\p{sc=Taml}\p{sc=Telu}\p{sc=Knda}\p{sc=Mlym}\p{sc=Sinh}\p{sc=Thai}\p{sc=Laoo}\p{sc=Tibt}\p{sc=Mymr}\p{sc=Khmr}\p{sc=Ethi}]/u };
-const STOP = /[\p{Sentence_Terminal}:;]/u, COMMA = /[,、،，]/;   // (any script's sentence end: 。 ? ؟ । ። ...)
+const STOP = /[\p{Sentence_Terminal}:;\uFF1A\uFF1B\u061B\u037E]/u, COMMA = /[,、،，]/;   // (any script's sentence end: 。 ? ؟ । ። ...; and the fullwidth, Arabic and Greek stops that are not Sentence_Terminal)
 const GRAPHEMES = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 const graphemes = s => GRAPHEMES ? Array.from(GRAPHEMES.segment(s), g => g.segment) : s.match(/\P{M}\p{M}*/gu) || [];
 /** the chirps of a line: [{ t (s from the start), cp (a code point), end (a sentence end) }] */

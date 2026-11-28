@@ -34,3 +34,10 @@ export function lintLines(lines) {
   for (const [id, text] of Object.entries(lines)) { if (/^dev\./.test(id)) continue; for (const p of lintLine(id, text)) out.push(id + ': ' + p); }
   return out;
 }
+// run on its own (node tools/lint-lines.mjs): lints the game's merged lines, prints each problem, exits 1 on any
+import { fileURLToPath } from 'node:url';
+// (no top-level await: build.mjs imports this file, so this module has to finish first)
+if (process.argv[1] === fileURLToPath(import.meta.url)) import('./build.mjs').then(m => m.mergeLines()).then(({ own }) => {
+  const p = lintLines(own); for (const x of p) console.log(x);
+  console.log(p.length ? p.length + ' problems' : Object.keys(own).length + ' lines, no problems'); process.exit(p.length ? 1 : 0);
+});

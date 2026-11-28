@@ -37,19 +37,22 @@ export async function run(t) {
   // the boot budget: each copy's ready() well inside the harness's 20 s, four copies on one thread
   if (boot[1]) t.ok(boot[1].length === 1 && boot[1][0] < 20000, 'one copy is ready inside the budget', JSON.stringify(boot[1]));
   if (boot[4]) t.ok(boot[4].length === 4 && Math.max(...boot[4]) < 20000, 'four copies are ready inside the budget', JSON.stringify(boot[4]));
-  // the same start and a silent end (README: In parallel and ghost; Time-up and the end), on parallel 2
-  await t.step('harness parallel 2: the start and the end', async () => {
-    const r = await runHarness({ mode: 'parallel', players: 2, query: 'backend=webgl', init: COUNT_RANDOM, probe: async (page, frames) => {
+  // the same start and a silent end (README: In parallel and ghost; Time-up and the end), on parallel 2 and ghost 2 (a ghost
+  // can arrive before the start)
+  for (const mode of ['parallel', 'ghost']) await t.step('harness ' + mode + ' 2: the start and the end', async () => {
+    const r = await runHarness({ mode, players: 2, query: 'backend=webgl', init: COUNT_RANDOM, probe: async (page, frames) => {
       const sound = () => Promise.all(frames.map(f => f.evaluate(() => { const A = window.__game.audio; return { master: A.ctx ? A._master.gain.value : null, song: !!A.song }; })));
       const at0 = await sound(); await page.waitForTimeout(4000); const at4 = await sound();
       return { at0, at4, rnd: await Promise.all(frames.map(f => f.evaluate(() => Object.assign({ ready: !!window.__slyrimReadyAt }, window.__rnd)))) };
     } });
-    t.ok(r.pass === true, 'harness passes: parallel 2, counted', JSON.stringify(r.checks).slice(0, 800));
+    t.ok(r.pass === true, 'harness passes: ' + mode + ' 2, counted', JSON.stringify(r.checks).slice(0, 800));
     const p = r.probe || {}, two = a => Array.isArray(a) && a.length === 2;
-    t.ok(two(p.at0) && p.at0.every(s => s.master === 0), 'just after end, the master gain is 0 on every copy', JSON.stringify(p.at0));
-    t.ok(two(p.at4) && p.at4.every(s => s.master === 0 && !s.song), '4 s after end, the master gain is still 0 and no music started again', JSON.stringify(p.at4));
+    t.ok(two(p.at0) && p.at0.every(s => s.master === 0), mode + ': just after end, the master gain is 0 on every copy', JSON.stringify(p.at0));
+    t.ok(two(p.at4) && p.at4.every(s => s.master === 0 && !s.song), mode + ': 4 s after end, the master gain is still 0 and no music started again', JSON.stringify(p.at4));
     // three.js's own UUIDs (its node graph, built at the first frames) draw too; they are not the game's to change
-    t.ok(two(p.rnd) && p.rnd.every(c => c.ready && c.game === 0), "from ready() to the start, the game's own code draws nothing from Math.random", JSON.stringify(p.rnd));
+    t.ok(two(p.rnd) && p.rnd.every(c => c.ready && c.game === 0), mode + ": from ready() to the start, the game's own code draws nothing from Math.random", JSON.stringify(p.rnd));
+    // and three.js's draws are the same on every copy, so the seeded stream is still the same at the start
+    t.ok(two(p.rnd) && p.rnd[0].lib === p.rnd[1].lib, mode + ': three.js draws the same number of times on every copy before the start', JSON.stringify(p.rnd.map(c => c.lib)));
   });
   // outside a session: the title, no errors
   await t.step('outside a session', async () => {

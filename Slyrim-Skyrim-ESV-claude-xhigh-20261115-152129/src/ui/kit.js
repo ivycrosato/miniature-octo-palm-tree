@@ -28,7 +28,8 @@ export class Screen {
     this.root = el('div', 'sly screen ' + (spec.cls || '') + langClass(), hostEl()); this.root.dir = E.lang ? E.lang.dir : 'ltr';
     if (spec.rect) Object.assign(this.root.style, { left: spec.rect[0] * 100 + '%', top: spec.rect[1] * 100 + '%', width: spec.rect[2] * 100 + '%', height: spec.rect[3] * 100 + '%' });
     this.bar = null; this._dev = null; this.rows = [];
-    this.root.addEventListener('wheel', e => { if (this.spec.onWheel) this.spec.onWheel(e.deltaY > 0 ? 1 : -1, this); else this.move(e.deltaY > 0 ? 1 : -1); e.preventDefault(); }, { passive: false });
+    this.root.addEventListener('wheel', e => { const d = e.target.closest && e.target.closest('.detail'); if (d && d.scrollHeight > d.clientHeight) return; // (a long description scrolls itself)
+      if (this.spec.onWheel) this.spec.onWheel(e.deltaY > 0 ? 1 : -1, this); else this.move(e.deltaY > 0 ? 1 : -1); e.preventDefault(); }, { passive: false });
     this.rebuild();
   }
   get I() { return this.input || ctx.game.input; }

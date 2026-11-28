@@ -215,9 +215,9 @@ export function openCharacter() {
   return kit.open({ id: 'character', build(s) {
     const st = S(); kit.header(s, T('hub.character'));
     const body = kit.el('div', 'body', s.root), a = kit.el('div', 'col panel detail', body), b = kit.el('div', 'col panel detail', body);
-    const stat = (box, k, v) => { const r = kit.el('div', 'stat', box); kit.el('span', 'muted', r, T(k)); kit.el('span', '', r, String(v)); };
+    const stat = (box, k, v) => { const r = kit.el('div', 'stat', box); kit.el('span', 'muted', r, T(k)); kit.el('span', '', r, typeof v === 'number' ? num(v) : String(v)); };
     kit.el('h2', '', a, T('char.background', { bg: T('bg.' + st.bg) }));
-    stat(a, 'char.level', st.level); stat(a, 'attr.hp', Math.round(st.hp) + ' / ' + maxOf(st, 'hp')); stat(a, 'attr.mp', Math.round(st.mp) + ' / ' + maxOf(st, 'mp')); stat(a, 'attr.sp', Math.round(st.sp) + ' / ' + maxOf(st, 'sp'));
+    stat(a, 'char.level', st.level); stat(a, 'attr.hp', num(Math.round(st.hp)) + ' / ' + num(maxOf(st, 'hp'))); stat(a, 'attr.mp', num(Math.round(st.mp)) + ' / ' + num(maxOf(st, 'mp'))); stat(a, 'attr.sp', num(Math.round(st.sp)) + ' / ' + num(maxOf(st, 'sp')));
     stat(a, 'stat.armour', armorRating(st)); const r = hand(st, 'right'); stat(a, 'stat.damage', r.kind === 'weapon' || r.kind === 'bow' ? Math.round(r.def.dmg * (1 + st.skills[r.def.type === 'bow' ? 'bow' : 'blade'].lv / 200)) : 3);
     stat(a, 'char.carry', num(carried(st)) + ' / ' + num(carryMax(st))); stat(a, 'char.bounty', num(st.bounty)); stat(a, 'char.stone', st.stone ? T('stone.' + st.stone) : T('char.none'));
     kit.el('h2', '', b, T('char.stats'));

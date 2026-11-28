@@ -377,6 +377,10 @@
   "book.book_law.p2": "Theft, attacks and murder are crimes. Each crime adds to your bounty.",
   "book.book_law.p3": "A guard will stop you. Pay the fine, or go to jail. If you resist, the guards attack you."
  },
+ "notes": {
+  "dlg.c.bark_dragon": "A bark: any townsperson says it aloud, as a subtitle, when the player walks past. It is not the player's reply.",
+  "dlg.guard.search": "A guard says it aloud to themselves when they hear the player sneaking near."
+ },
  "names": [
   "Ylva",
   "Halvar",

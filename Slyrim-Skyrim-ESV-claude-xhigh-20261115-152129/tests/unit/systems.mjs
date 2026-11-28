@@ -55,7 +55,7 @@ export async function run(t, src) {
   const gap = (s, i) => { const c = syllables(s); return c[i + 1].t - c[i].t; };
   t.ok(gap('你好。世界', 1) > .2 && gap('你好世界', 1) < .2, 'Chinese: 。 pauses', gap('你好。世界', 1));
   t.ok(gap('مرحبا؟ عالم', 1) > .3 && gap('مرحبا عالم', 1) < .2, 'Arabic: ؟ pauses', gap('مرحبا؟ عالم', 1)); t.eq(syllables('؟').length, 0, 'Arabic: a lone ؟ is no chirp');
-  t.ok(gap('नमस्ते। दुनिया', 2) > .3, 'Hindi: । pauses', gap('नमस्ते। दुनिया', 2));
+  const k = syllables('नमस्ते').length - 1; t.ok(gap('नमस्ते। दुनिया', k) > .3, 'Hindi: । pauses', gap('नमस्ते। दुनिया', k));   // (the last chirp of the word: an older ICU may cut it into more graphemes)
   const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); t.eq(syllables('नमस्ते').length, [...seg.segment('नमस्ते')].length, 'Hindi: a chirp per grapheme');
   t.eq(syllables('สวัสดี').length, [...seg.segment('สวัสดี')].length, 'Thai: a chirp per grapheme');
   // the hunt kit (Part L.2)
