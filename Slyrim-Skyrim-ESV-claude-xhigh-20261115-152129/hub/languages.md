@@ -27,7 +27,8 @@ To ask a build agent for it, add this to the game's prompt:
 
 To ask an agent to translate a game:
 
-> Translate this game into these languages: (codes). Follow *Translating* in
+> Translate this game into these languages: (codes, or every code in
+> *Languages* but the game's own). Follow *Translating* in
 > https://52in1.com/lib/hub/languages.md
 > (AI Hub Languages v1).
 
@@ -49,12 +50,13 @@ game.
 
 1. Keep the words players read in the `game-lines` block, each line under an id.
 2. Write whole sentences with `{blanks}`, not sentences glued from pieces.
-3. Show lines as text, and let text draw, wrap and run right to left in other
+3. Write plainly: short, active sentences, common words, no idioms or puns.
+4. Show lines as text, and let text draw, wrap and run right to left in other
    writing systems.
-4. Let the typewriter and the chirps follow the translated text.
-5. Write the list of names and the translator's brief.
-6. Test with the three test languages.
-7. When a translation is missing or broken, show the original line
+5. Let the typewriter and the chirps follow the translated text.
+6. Write the list of names and the translator's brief.
+7. Test with the three test languages.
+8. When a translation is missing or broken, show the original line
    (**Critical**).
 
 ---
@@ -191,6 +193,21 @@ Words painted into a sprite or a texture can't be translated.
 art. Words that are only decoration, such as a shop sign in the background,
 can stay in the art.
 
+### Problem: English that is hard to translate
+
+Idioms, puns, slang and long sentences built from many clauses are where
+translations go wrong, most of all in the languages with less written text
+behind them (*Choosing a model*). Very short lines go wrong the other way:
+"Fire" alone can be a verb or a noun, and the translator can't tell which.
+
+**Do:** write the words players read plainly, in the manner of ASD-STE100
+(Simplified Technical English).
+- Short, active sentences and common words, one idea to a sentence.
+- No idioms, puns, wordplay or dramatic flourish. The game's title is the
+  exception: it may riff on its source's name.
+- A line of one or two words gets a note saying what it is: a button, a
+  stat, an order or a thing.
+
 ---
 
 ## Drawing text
@@ -233,8 +250,8 @@ work there too.
 
 ### Problem: lines that break only at spaces
 
-Chinese, Japanese and Thai don't put spaces between words, so a wrap that waits
-for a space runs off the end of the box.
+Chinese, Japanese, Thai, Lao, Khmer and Burmese don't put spaces between words,
+so a wrap that waits for a space runs off the end of the box.
 
 **Do:** find break points with `Intl.Segmenter` (granularity `word`), and keep
 punctuation with the word before it. HTML text wraps correctly by itself.
@@ -249,12 +266,16 @@ line a `max`.
 
 ### Problem: right-to-left languages
 
-Arabic, Urdu, Persian and Hebrew run right to left. Setting `dir="rtl"` on the
+Arabic, Urdu, Persian, Pashto, Sindhi, Uyghur, Sorani Kurdish and Hebrew run
+right to left. Setting `dir="rtl"` on the
 page's `<html>` mirrors the HTML layout. It also moves canvas text that is
 drawn at a fixed position with the default alignment: text meant to start at
 x = 20 ends there instead, off the left edge.
 
 **Do:** set the direction where text is drawn.
+- **Which languages:** copy the example's list, `ar|fa|ur|he|ps|sd|ug|yi|ckb|dv`.
+  A shorter one, such as `ar|fa|ur`, leaves Pashto, Sindhi, Uyghur, Sorani
+  Kurdish or Hebrew running left to right.
 - **HTML:** `el.dir = dir` on the elements that hold lines.
 - **Canvas:** `ctx.direction = dir`, with `ctx.textAlign` set explicitly. In a
   right-to-left text box, lines start at the box's right edge.
@@ -272,6 +293,15 @@ x = 20 ends there instead, off the left edge.
 scripts have no capitals at all.
 
 **Do:** use `toLocaleUpperCase(lang)` where the game shows text in capitals.
+
+### Problem: letter spacing
+
+Spacing letters apart, with CSS `letter-spacing` or by drawing one character
+at a time, pulls apart the built letters of Hindi, Tamil, Thai, Burmese and the
+other scripts whose letters are made of several parts.
+
+**Do:** space letters only in Latin, Greek and Cyrillic text, and use
+`letter-spacing: normal` for the other writing systems.
 
 ---
 
@@ -411,7 +441,8 @@ The game shows the first of these it has:
 3. the same language.
 
 A browser set to `zh-TW` gets `zh-Hant` before `zh-Hans`, `es-MX` gets
-`es-419`, and `pt-PT` gets `pt-BR`.
+`es-419`, `pt-PT` gets `pt-BR`, and `tl` (Tagalog) gets `fil`, the code
+browsers' language functions turn `tl` into.
 
 **The Language menu:**
 - It sits on the title screen, where a restart costs nothing.
@@ -650,6 +681,12 @@ Translate the way a novel or an indie film is translated:
   - `lines`.
 - **Adding a language:** a step that adds a language adds its entry and leaves
   the others as they are.
+- **Size:** each language adds to the page players download, about 2 KB for
+  every 1,000 characters of English (0.5 KB compressed). In all 79 languages
+  besides English, a game with 6,000 characters of English grows by about
+  1 MB (220 KB compressed), and one with 100,000 characters by about 16 MB
+  (4 MB compressed). A page stays within the catalogue's 25 MB, so a game
+  with that much text takes the first set first.
 
 **Critical:** translating changes nothing in the page except the
 `game-translations` block.
@@ -674,6 +711,16 @@ These are flagged for a look, not rejected:
 - **Length:** a line wider than its `max`, or much longer or shorter than the
   original.
 
+For the languages *Choosing a model* names, one more check comes before the
+entry goes in:
+
+- **Back-translation:** another model puts a few of the lines, the longer ones,
+  back into English. When their meaning doesn't come back, the language stays
+  out of the block, and players see the original rather than lines they can't
+  follow. A reader that doesn't know the language well gets this wrong too, so
+  a line that comes back wrong is read again by a stronger model before the
+  language is dropped.
+
 lib/hub will get a script that runs these checks.
 
 ---
@@ -696,7 +743,8 @@ Use these codes. The first set is the ten most spoken languages in the world.
 | `id` | Indonesian | Latin | |
 
 The second set adds languages chosen for size, for players (Japanese, German,
-Korean), for readers of Traditional Chinese, and to reach Africa.
+Korean), for readers of Traditional Chinese, for players who would rather read
+their own language, and to reach Africa.
 
 | Code | Language | Writing | Notes |
 |---|---|---|---|
@@ -705,21 +753,108 @@ Korean), for readers of Traditional Chinese, and to reach Africa.
 | `ko` | Korean | Hangul | |
 | `zh-Hant` | Chinese, Traditional | Chinese characters | Taiwan, Hong Kong |
 | `ur` | Urdu | Arabic | right to left |
+| `fa` | Persian | Arabic | right to left; Iran, Afghanistan |
+| `ta` | Tamil | Tamil | built letters; India, Sri Lanka, Singapore, Malaysia |
+| `te` | Telugu | Telugu | built letters |
 | `tr` | Turkish | Latin | ı İ ğ ş |
+| `uk` | Ukrainian | Cyrillic | і ї є ґ, which Russian lacks |
 | `vi` | Vietnamese | Latin | stacked accents |
+| `th` | Thai | Thai | no spaces; marks above and below |
+| `fil` | Filipino (Tagalog) | Latin | the Philippines; written `fil`, not `tl` |
 | `sw` | Swahili | Latin | East Africa |
 | `ha` | Hausa | Latin | West Africa; ɓ ɗ ƙ |
 | `am` | Amharic | Ethiopic | Ethiopia |
 | `yo` | Yoruba | Latin | West Africa; tone marks |
 
-- **South America:** Latin American Spanish and Brazilian Portuguese. Quechua
-  and Guarani could follow.
+The third set is every other language that about 10 million people or more
+speak first and read in a written form of its own, and the main language of
+every country of about 5 million people or more, so that nearly everyone can
+play in the language they grew up with.
+
+| Code | Language | Writing | Notes |
+|---|---|---|---|
+| `mr` | Marathi | Devanagari | built letters |
+| `gu` | Gujarati | Gujarati | built letters |
+| `kn` | Kannada | Kannada | built letters |
+| `ml` | Malayalam | Malayalam | built letters; long words |
+| `or` | Odia | Odia | built letters |
+| `pa` | Punjabi | Gurmukhi | built letters; India |
+| `as` | Assamese | Bengali | built letters |
+| `sd` | Sindhi | Arabic | right to left; Pakistan |
+| `ne` | Nepali | Devanagari | built letters |
+| `si` | Sinhala | Sinhala | built letters; Sri Lanka |
+| `ms` | Malay | Latin | Malaysia, Brunei, Singapore |
+| `my` | Burmese | Myanmar | built letters; no spaces |
+| `km` | Khmer | Khmer | built letters; no spaces |
+| `lo` | Lao | Lao | no spaces |
+| `kk` | Kazakh | Cyrillic | |
+| `uz` | Uzbek | Latin | |
+| `ky` | Kyrgyz | Cyrillic | |
+| `tg` | Tajik | Cyrillic | |
+| `tk` | Turkmen | Latin | |
+| `ug` | Uyghur | Arabic | right to left |
+| `he` | Hebrew | Hebrew | right to left |
+| `ku` | Kurdish, Kurmanji | Latin | Turkey, Syria |
+| `ckb` | Kurdish, Sorani | Arabic | right to left; Iraq, Iran |
+| `az` | Azerbaijani | Latin | |
+| `ps` | Pashto | Arabic | right to left; Afghanistan, Pakistan |
+| `ig` | Igbo | Latin | Nigeria; tone marks |
+| `om` | Oromo | Latin | Ethiopia, Kenya |
+| `so` | Somali | Latin | Somalia, Ethiopia, Kenya |
+| `zu` | Zulu | Latin | South Africa |
+| `sn` | Shona | Latin | Zimbabwe |
+| `ny` | Chichewa | Latin | Malawi, Zambia |
+| `rw` | Kinyarwanda | Latin | Rwanda |
+| `rn` | Kirundi | Latin | Burundi |
+| `mg` | Malagasy | Latin | Madagascar |
+| `ak` | Akan (Twi) | Latin | Ghana; ɛ ɔ |
+| `ff` | Fula | Latin | West Africa; ɓ ɗ ŋ ƴ; spelled differently from country to country |
+| `ht` | Haitian Creole | Latin | Haiti |
+| `qu` | Quechua | Latin | Peru, Bolivia, Ecuador |
+| `gn` | Guarani | Latin | Paraguay |
+| `it` | Italian | Latin | |
+| `pl` | Polish | Latin | ą ę ł ń ś ź ż |
+| `ro` | Romanian | Latin | ș ț |
+| `nl` | Dutch | Latin | |
+| `el` | Greek | Greek | |
+| `cs` | Czech | Latin | |
+| `hu` | Hungarian | Latin | long words |
+| `sv` | Swedish | Latin | |
+| `sr` | Serbian | Cyrillic | also read in Latin letters |
+| `bg` | Bulgarian | Cyrillic | |
+| `da` | Danish | Latin | |
+| `fi` | Finnish | Latin | long words |
+| `nb` | Norwegian Bokmål | Latin | |
+| `sk` | Slovak | Latin | |
+
+- **Their own language:** English is read widely in the Philippines and south
+  India, and Russian in Ukraine, but many players there, older ones above all,
+  would rather play in Filipino, Tamil, Telugu or Ukrainian, and some read
+  nothing else. Thai and Persian reach large countries where little English is
+  read.
+- **Read through another language:** a language many people speak but read
+  through another is reached through that one: the spoken forms of Arabic
+  through Modern Standard Arabic; Cantonese, Wu, Min and Hakka through written
+  Chinese; Bhojpuri, Maithili and their neighbours through Hindi; Javanese and
+  Sundanese through Indonesian; Cebuano through Filipino; Saraiki and
+  Pakistan's Punjabi through Urdu; Belarusian through Russian. The Berber
+  languages of North Africa are written several ways, and most of their
+  speakers read Arabic or French.
+- **Latin America:** Latin American Spanish and Brazilian Portuguese, with
+  Quechua for the Andes, Guarani for Paraguay and Haitian Creole for Haiti.
 - **Africa:** English, French, Arabic and Portuguese are official languages in
   most African countries. Swahili, Hausa, Amharic and Yoruba reach the largest
-  groups those miss, and Ethiopia in particular has none of the first set.
-- **Choosing a model:** models translate Swahili, Hausa, Amharic and Yoruba less
-  reliably than Spanish or French. For those, choose a model that does them
-  well and check its work more closely.
+  groups those miss, and the third set most of the rest; Ethiopia in particular
+  has none of the first set.
+- **Choosing a model:** models translate languages with less written text
+  behind them less reliably than Spanish or French: Swahili, Hausa, Amharic and
+  Yoruba, and in the third set Igbo, Oromo, Somali, Shona, Chichewa,
+  Kinyarwanda, Kirundi, Malagasy, Akan, Fula, Haitian Creole, Quechua and
+  Guarani. For those, choose a model that does them well and check its work
+  more closely (*Checks*, back-translation). In 52in1's first trial, in
+  November 2026, Claude Sonnet 5.5 at medium effort garbled Akan, Fula and
+  Guarani, while GPT-6.2 Sol at max effort kept their meaning in Akan and
+  Guarani and came close in Fula; both did well in the others.
 
 ---
 

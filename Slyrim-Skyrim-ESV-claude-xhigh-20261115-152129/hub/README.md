@@ -38,6 +38,7 @@ together*).
 | `parallel` | its own copy of the round | nothing |
 | `ghost` | its own copy of the round | each copy's own player: where it is and what it is doing |
 | `shared-world` | one world for all players, run by the host's copy | what each player does, to the host; the world, from the host |
+| `moments` | its own copy of one short moment of the game at a time | nothing |
 
 - **Parallel**: every player plays their own copy of the round, from the same
   start. Each copy reports its score to the hub.
@@ -47,6 +48,10 @@ together*).
 - **Shared world**: all players play in one world. The host's copy runs that
   world; the other copies send it what their own player does, and show the
   world the host sends them.
+- **Moments**: parallel, a moment at a time. New games offer at least five
+  challenges lasting 3 to 60 seconds each. The hub deals three in a row,
+  and every player plays each one on their own copy, from the same start.
+  Each copy reports whether its player cleared the moment (*Moments*).
 
 A shared world is played co-op, versus or some other way, and a game may
 offer more than one mode: online co-op for two and versus for four, say. It
@@ -89,7 +94,9 @@ In the game's `<head>`:
   is in that range.
 - `hub:session-mode`: `parallel`, `ghost` or `shared-world`.
 - `hub:session-goal` and `hub:session-howto`: how to win and the game's
-  controls, shown on the hub's card: at most 60 and 80 characters.
+  controls, at most 60 and 80 characters. The card before a round shows
+  both, the controls a row each, so write them keys first, separated by
+  semicolons: `Left stick or WASD to move; R2 or click to fire`.
 
 Optional:
 
@@ -103,8 +110,10 @@ Optional:
   `hub:session-mode` is the one it plays when nothing says which, and
   `hub:session-players` the players of them all.
 - `hub:session-goal-WORD`, `hub:session-howto-WORD`, `hub:session-minutes-WORD`:
-  one mode's own card and length, where WORD is `parallel`, `ghost`, or a
-  shared world's `co-op`, `versus` or `other`.
+  one mode's own card and length, where WORD is `parallel`, `ghost`,
+  `moments`, or a shared world's `co-op`, `versus` or `other`.
+- `hub:moment`: one of the game's moments, given once for each moment
+  (*Moments*).
 
 ### The client
 
@@ -182,6 +191,58 @@ A game that names no play in `hub:multiplayer` plays its shared world as it
 always has, and `info.play` is `null`. Since client 1.3.0, every field of the
 welcome reaches the game: several modes need no newer client.
 
+### Moments
+
+A new Moments submission provides **at least five distinct moments**, with no
+maximum. Include more when the game has enough different challenges for
+players to keep discovering them over several draws. Games already on the
+wall under the three-moment minimum keep playing with three or more.
+
+The game gives one tag per moment and names `moments` in `hub:multiplayer`
+with its player count, or uses `moments` as `hub:session-mode` when it is the
+only mode. A game whose
+`hub:multiplayer` names moments and no other mode still plays the mode its
+session tag names, as before. Each moment's tag:
+
+```html
+<meta name="hub:moment" content="ID VERB SECONDS GOAL">
+```
+
+- `ID`: the moment's name in the game, unique in it: lowercase letters,
+  digits and hyphens, at most 24 characters.
+- `VERB`: what the player does, one of `aim`, `balance`, `block`, `build`,
+  `catch`, `climb`, `collect`, `defeat`, `defend`, `destroy`, `dodge`,
+  `drift`, `escape`, `find`, `fly`, `hide`, `hit`, `jump`, `land`, `park`,
+  `race`, `reach`, `score`, `shoot`, `sneak`, `solve`, `steer`, `stop`,
+  `survive` and `throw`. The hub shows it as the moment begins, in the
+  player's language.
+- `SECONDS`: how long the moment lasts, a whole number from 3 to 60.
+- `GOAL`: what clears the moment, at most 60 characters. The hub shows it
+  under the verb.
+
+A round in Moments mode draws exactly three distinct moments from the selected
+game and plays them one after another. The hub loads the
+game afresh for each one, with its own seed, and the welcome names it:
+`info.mode` is `moments`, `info.moment` is its ID and `info.limitMs` its
+length. The game opens straight in that moment, as its goal describes it,
+with nothing before it: no title, menu, story or travel. Play begins at the
+start, as in any round; until then the moment waits, set up.
+
+Every copy sets the moment up the same. What the set-up draws comes from
+`AIHub.rng(info.moment)`, which gives the same numbers on every copy
+whenever it is called, or from `Math.random` before the page has drawn on it
+for anything else: frames drawn while the game waits for its welcome draw on
+`Math.random` a different number of times on each copy.
+
+A moment ends for a player when they clear it or fail it, and the game then
+reports it once: `AIHub.result({ won, time })` (*Reporting*). A moment still
+going at `time-up` is reported then: cleared when its goal is to last until
+time runs out, failed otherwise.
+
+The first moment's card is the round's. Each one after it has the hub's cue
+instead: the verb and the goal, while the game loads and counts down. The
+game has no card of its own then; it readies up when loaded, as always.
+
 ### The card
 
 Before every round the players get 10 to 30 seconds to learn what comes
@@ -248,9 +309,15 @@ give or take about 15 ms: negative during the countdown, `-Infinity` before
   text for the hub's scoreboard. The hub takes the latest about once a second.
 - `AIHub.result({ time })` or `AIHub.result({ score })`, in parallel and
   ghost, once, when the player's round is over. `time` is milliseconds of
-  `AIHub.time()`, lower wins; `score` is a number, higher wins.
+  `AIHub.time()`, more than 0, lower wins (a time of 0 or less is no time:
+  the hub counts a `score` sent beside it instead); `score` is a number,
+  higher wins.
+- `AIHub.result({ won, time })`, in moments, once, when the player's moment
+  is over: `won` is `true` when they cleared it and `false` when they failed
+  it, and `time` is `AIHub.time()` then.
 - `AIHub.finish({ standings, scores, won })`, in a shared world, called once,
-  by the host only:
+  by the host only, once the world has begun (a finish during the 3-2-1 is
+  ignored):
   - `standings`: arrays of player ids, best first; players in the same array
     tie. It lists every player still in the round once; anyone left out is
     placed last.
@@ -292,6 +359,10 @@ give or take about 15 ms: negative during the countdown, `-Infinity` before
 - Parallel and ghost: players with a `time` rank first, lowest first; then
   the rest by `score`. A player with no result is ranked by their last
   progress.
+- Moments: in each moment, the players who cleared it rank first, quickest
+  first; then those who failed it, the last to fail first; then those with no
+  result. The round ranks by moments cleared, then by the players each beat
+  across its moments.
 - Shared world: the host's `standings`. With `won`, the results show a team
   result instead of medals.
 - Each player gets one point for every player they beat.
@@ -385,9 +456,11 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000/harness.html?game=GAME.html&players=2&auto=1`.
 For a game with several online modes, `&mode=shared-world&how=versus` picks
-the one to play; without them, the harness plays the main one.
-The hub's own test (`scripts/hub-check.mjs`) plays a parallel game at 1 and
-2 players and the others at 2, 3 and 4, each on a poor network
+the one to play; without them, the harness plays the main one. In moments,
+`&moment=ID,ID,ID` picks the moments and their order; without it, the harness
+picks three as the hub does.
+The hub's own test (`scripts/hub-check.mjs`) plays a parallel game, and
+moments, at 1 and 2 players and the others at 2, 3 and 4, each on a poor network
 (`&latency=150&jitter=50&loss=5&auto=1`); once more with a player leaving
 (`&scenario=host-leave`), and a shared world once more with
 `&players=2&scenario=server`. It plays every online mode `hub:multiplayer`
@@ -401,6 +474,11 @@ The checklist fills in as it runs. **A game passes when
 - with the game's own card, that Enter answers Ready;
 - parallel and ghost: `Math.random` the same on every copy, and progress from
   every copy; parallel sends nothing, ghost sends;
+- moments: enough valid `hub:moment` tags for a draw of three (`hub-check`
+  requires five for new games and accepts three for existing games); each moment of the
+  round loaded afresh, welcomed with its ID, ready with no key press, and
+  reported by every copy, with `won`, by the end of its grace; `Math.random`
+  the same on every copy, and nothing sent;
 - shared world: traffic both ways, and a round hosted by a copy with no
   player of its own;
 - a player leaving, the host leaving, time-up, a valid result, and every copy
@@ -427,12 +505,13 @@ runs there.
 | `hub:session` | `1`: this protocol |
 | `hub:session-players` | `MIN-MAX`: the number of players the game takes in a session |
 | `hub:session-mode` | `parallel`, `ghost` or `shared-world` |
-| `hub:session-goal` | how to win, shown on the hub's card: at most 60 characters |
-| `hub:session-howto` | the controls, shown on the hub's card: at most 80 characters |
+| `hub:session-goal` | how to win, shown on the card before a round: at most 60 characters |
+| `hub:session-howto` | the controls, `KEYS to ACTION; …`, shown on that card a row each: at most 80 characters |
 | `hub:session-minutes` | optional: how many minutes a round takes |
 | `hub:webgpu` | optional: `required` when the game cannot run without WebGPU |
 | `hub:multiplayer` | every way it plays together: `WHERE HOW MIN-MAX, …` (*Several modes*) |
 | `hub:session-goal-WORD`, `-howto-WORD`, `-minutes-WORD` | optional: one online mode's own card and length |
+| `hub:moment` | one per moment, at least five for a new submission: `ID VERB SECONDS GOAL` (*Moments*) |
 
 ### API
 
@@ -446,6 +525,7 @@ runs there.
 | `AIHub.on(event, fn)` | returns a function that removes the handler |
 | `AIHub.progress({ score, label })` | parallel and ghost |
 | `AIHub.result({ time \| score, stats?, awards? })` | parallel and ghost, once |
+| `AIHub.result({ won, time, stats?, awards? })` | moments, once |
 | `AIHub.finish({ standings, scores?, won?, stats?, awards? })` | shared world, the host, once |
 | `AIHub.send(data, { to, reliable })` | ghost and shared world |
 | `AIHub.rng(label)` | a generator of numbers in `[0, 1)`, the same on every copy, one stream per label |
@@ -472,4 +552,5 @@ reach the game through the client unchanged.
 
 This is protocol **1**, client **1.4.0**. Changes within version 1 only add:
 games on older clients keep working. A change that would break a game becomes
-protocol 2, with its own `hub:session` value.
+protocol 2, with its own `hub:session` value. Moments joined version 1 on
+2026-11-16; client 1.3.0 or later carries them, with no newer client.

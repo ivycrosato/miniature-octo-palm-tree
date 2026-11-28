@@ -6,11 +6,15 @@
  * messages (hello, ready, result, finish, error) to whoever coordinates the
  * round (lib/hub/round.js), game traffic straight to the other players, and a
  * game's answers on its own card to the page that holds it. What
- * comes back from the network is checked again before it reaches the game,
- * and anything from another round is dropped, so a slow packet can never land
- * in the next game. A round can change hands (the session's host left, and the
- * next one carries it on): `follow()` points the bridge at its new
- * coordinator, and says again what the old one may never have passed on.
+ * comes back from the network is checked again before it reaches the game
+ * (the sender, the size, and each player's rate, with room for the network
+ * bunching their sends up: INBOUND), and anything from another round is
+ * dropped, so a slow packet can never land in the next game. In a round of moments each moment is a frame of its own,
+ * with a bridge of its own (`step`): its messages to the coordinator carry the
+ * step, and the coordinator's for another step are dropped. A round can change
+ * hands (the session's host left, and the next one carries it on): `follow()`
+ * points the bridge at its new coordinator, and says again what the old one
+ * may never have passed on.
  *
  * The network is anything with `send(toKey, envelope, {reliable})`: the
  * simulated one below (harness, tests), a BroadcastChannel between tabs, or a
@@ -35,6 +39,23 @@ export const LIMITS = Object.freeze({
   progressMs: 250,
   label: 24,
 });
+
+/**
+ * What a game takes from each other player: twice the rate a game may send
+ * at, and a burst of ten seconds of its sends, since a reliable link that
+ * stalls a few seconds (an ICE restart) hands over all it held at once. Past
+ * it, or over LIMITS.maxBytes, a message is dropped and counted.
+ */
+export const INBOUND = Object.freeze({ ratePerS: LIMITS.ratePerS * 2, burst: LIMITS.burst + LIMITS.ratePerS * 10 });
+
+/** The length of `data` as JSON, as a game's send is measured; Infinity for anything that is not JSON. */
+function jsonLength(data) {
+  try {
+    return (JSON.stringify(data ?? null) ?? '').length;
+  } catch {
+    return Infinity;
+  }
+}
 
 const FROM_GAME = new Set(['hello', 'ready', 'send', 'result', 'finish', 'error', 'progress', 'fullscreen', 'answer']);
 
@@ -62,8 +83,9 @@ export function cleanProgress(p) {
  * @param {(on:boolean) => void} [o.onFullscreen]   the game asked for fullscreen (or out of it): the
  *        hub's page takes it, so the hub's own cards stay over the game
  * @param {(what:'ready'|'more') => void} [o.onAnswer]   this player answered on the game's own card
+ * @param {number|null} [o.step]     in a round of moments, the moment this frame plays (from 0)
  */
-export function createBridge({ key, round, coordinator, post, net, clock = Date, onIssue = () => {}, onProgress = () => {}, onFullscreen = () => {}, onAnswer = () => {} }) {
+export function createBridge({ key, round, coordinator, post, net, clock = Date, onIssue = () => {}, onProgress = () => {}, onFullscreen = () => {}, onAnswer = () => {}, step = null }) {
   let welcomed = false;
   let ended = false;
   let started = false;
@@ -80,6 +102,11 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
   let lastResult = null;
   /** The coordinator's kind of message from a key that is not this round's coordinator: kept a moment, in case the round is changing hands. */
   const stray = [];
+  // What the round said before this frame's game said hello: a frame still loading (about:blank, after a
+  // reload whose page was sent the round again) would lose it, so it waits for the hello, in order.
+  const waiting = [];
+  // This frame's game, by a name of its own: a page that reloads its game says hello from a new one (round.js).
+  const inst = Math.random().toString(36).slice(2, 10).padEnd(6, '0');
   const queue = [];
   let queuedBytes = 0;
   let tokens = LIMITS.burst;
@@ -87,9 +114,12 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
   let progressAt = -Infinity;
   const issues = [];
   const stats = { sent: 0, received: 0, bytesSent: 0, dropped: 0 };
+  /** Each other player's bucket for the traffic they send this game (INBOUND), by player id. */
+  const inbound = new Map();
 
   const toGame = (msg) => post({ aihub: 1, ...msg });
-  const toHub = (m) => net.send(coordinator, { k: 'c', r: round, m }, { reliable: true });
+  const moment = Number.isInteger(step) ? step : null;
+  const toHub = (m) => net.send(coordinator, { k: 'c', r: round, m: moment === null ? m : { ...m, step: moment } }, { reliable: true });
   const issue = (problem) => {
     const entry = { key, problem };
     issues.push(entry);
@@ -106,8 +136,10 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
         if (helloSent) return;
         helloSent = true;
         ownsCard = msg.card === true;
-        lastHello = { type: 'hello', v: msg.v, client: String(msg.client || ''), mode: msg.mode ?? null, seats: msg.seats ?? null, card: ownsCard };
-        return toHub(lastHello);
+        lastHello = { type: 'hello', v: msg.v, client: String(msg.client || ''), mode: msg.mode ?? null, seats: msg.seats ?? null, card: ownsCard, inst };
+        toHub(lastHello);
+        for (const [from, env] of waiting.splice(0)) fromNet(from, env);
+        return;
       case 'ready':
         if (!welcomed) return issue('ready before welcome');
         readySent = true;
@@ -120,7 +152,8 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
         return onAnswer(msg.answer);
       case 'result':
         if (!welcomed) return issue('result before welcome');
-        lastResult = { type: 'result', time: msg.time, score: msg.score, stats: msg.stats, awards: msg.awards };
+        // A moment's result says whether its player cleared it (won).
+        lastResult = { type: 'result', time: msg.time, score: msg.score, stats: msg.stats, awards: msg.awards, ...(typeof msg.won === 'boolean' ? { won: msg.won } : {}) };
         return toHub(lastResult);
       case 'finish':
         if (!welcomed) return issue('finish before welcome');
@@ -188,9 +221,26 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
     stats.bytesSent += text.length;
   }
 
+  /** Whether player `id` may hand this game one more message now (INBOUND), and if so, spent. */
+  function takes(id) {
+    const now = clock.now();
+    const b = inbound.get(id) ?? { tokens: INBOUND.burst, at: now };
+    b.tokens = Math.min(INBOUND.burst, b.tokens + ((now - b.at) / 1000) * INBOUND.ratePerS);
+    b.at = now;
+    inbound.set(id, b);
+    if (b.tokens < 1) return false;
+    b.tokens -= 1;
+    return true;
+  }
+
   function deliverGame(fromKey, env) {
     if (ended || gone.has(env.f)) return;
     if (keys[env.f] !== fromKey) return issue(`traffic from ${fromKey} claims to be player ${env.f}`);
+    // The limits a game sends within, again on the way in: a page that floods the others' games is not passed on.
+    if (jsonLength(env.d) > LIMITS.maxBytes || !takes(env.f)) {
+      stats.dropped++;
+      return;
+    }
     stats.received++;
     toGame({ type: 'message', from: env.f, data: env.d });
   }
@@ -204,8 +254,8 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
     }
     if (env.k === 'g') {
       if (welcomed) return deliverGame(fromKey, env);
-      const size = JSON.stringify(env.d ?? null).length;
-      if (queue.length >= LIMITS.queueMessages || queuedBytes + size > LIMITS.queueBytes) {
+      const size = jsonLength(env.d);
+      if (size > LIMITS.maxBytes || queue.length >= LIMITS.queueMessages || queuedBytes + size > LIMITS.queueBytes) {
         stats.dropped++;
         return;
       }
@@ -214,8 +264,14 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
       return;
     }
     if (env.k !== 'h' || !env.m) return;
+    // In a round of moments, what the coordinator says to another moment's frame is not for this one.
+    if (moment !== null && env.m.step !== moment) return;
     if (fromKey !== coordinator) {
       if (stray.length < 32) stray.push([fromKey, env]);
+      return;
+    }
+    if (!helloSent) {
+      if (waiting.length < 32) waiting.push([fromKey, env]);
       return;
     }
     const m = env.m;
@@ -225,7 +281,7 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
         welcomed = true;
         me = m.me;
         keys = Array.isArray(m.keys) ? m.keys : [];
-        const { keys: _keys, round: _round, ...rest } = m;
+        const { keys: _keys, round: _round, step: _step, ...rest } = m;
         // The limits ride in the welcome, so a client of 1.3.0 or later follows whatever this hub enforces.
         toGame({ ...rest, round, limits: { maxBytes: LIMITS.maxBytes, ratePerS: LIMITS.ratePerS, burst: LIMITS.burst } });
         for (const [k, e] of queue.splice(0)) deliverGame(k, e);
@@ -249,9 +305,17 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
     }
   }
 
+  function resend() {
+    if (ended) return;
+    if (lastHello) toHub(lastHello);
+    if (readySent && !started) toHub({ type: 'ready' });
+    if (lastResult) toHub(lastResult);
+  }
+
   return {
     key,
     round,
+    step: moment,
     fromGame,
     fromNet,
     /** The game's own card, while it is on: { left, paused, starting, ready, asking, asked } (lib/hub/README.md, "The card"). */
@@ -271,10 +335,26 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
       if (!next || next === coordinator) return;
       coordinator = next;
       for (const [from, env] of stray.splice(0)) if (from === next) fromNet(from, env);
-      if (ended) return;
-      if (lastHello) toHub(lastHello);
-      if (readySent && !started) toHub({ type: 'ready' });
-      if (lastResult) toHub(lastResult);
+      resend();
+    },
+    /**
+     * Say again what the coordinator may not have heard (its socket was down when it was first said, and the
+     * night keeps nothing for a socket that is not open): the hello, the ready before the start, the result.
+     * It ignores what it already has.
+     */
+    resend,
+    get saidHello() {
+      return helloSent;
+    },
+    /** Whether the round has welcomed this frame's game: a game opened afresh after its run stood is never welcomed. */
+    get welcomed() {
+      return welcomed;
+    },
+    get saidReady() {
+      return readySent;
+    },
+    get saidResult() {
+      return Boolean(lastResult);
     },
     get coordinator() {
       return coordinator;

@@ -40,28 +40,67 @@ export const TAGS = [
   'top-down', 'touch', 'turn-based', 'tycoon', 'vehicles', 'versus',
 ];
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
-export const MODES = ['parallel', 'ghost', 'shared-world'];
+export const MODES = ['parallel', 'ghost', 'shared-world', 'moments'];
 /** hub:multiplayer: where the players are (online, a session's modes; or on one device), and how they play. */
 export const LOCAL = ['same-screen', 'split-screen', 'hot-seat'];
 export const PLAYS = ['co-op', 'versus', 'other'];
 /** The most players: online, the four seats of a session; on one device, eight. */
 export const MOST = Object.freeze({ online: 4, local: 8 });
-/** AI Hub Languages v1, *Languages*: both sets. */
-export const LANGUAGES = ['en', 'zh-Hans', 'hi', 'es-419', 'ar', 'fr', 'bn', 'pt-BR', 'ru', 'id', 'ja', 'de', 'ko', 'zh-Hant', 'ur', 'tr', 'vi', 'sw', 'ha', 'am', 'yo'];
+/** AI Hub Languages v1, *Languages*: the three sets, in its order. */
+export const LANGUAGES = ['en', 'zh-Hans', 'hi', 'es-419', 'ar', 'fr', 'bn', 'pt-BR', 'ru', 'id', 'ja', 'de', 'ko', 'zh-Hant', 'ur', 'fa', 'ta', 'te', 'tr', 'uk', 'vi', 'th', 'fil', 'sw', 'ha', 'am', 'yo',
+  'mr', 'gu', 'kn', 'ml', 'or', 'pa', 'as', 'sd', 'ne', 'si', 'ms', 'my', 'km', 'lo', 'kk', 'uz', 'ky', 'tg', 'tk', 'ug', 'he', 'ku', 'ckb', 'az', 'ps',
+  'ig', 'om', 'so', 'zu', 'sn', 'ny', 'rw', 'rn', 'mg', 'ak', 'ff', 'ht', 'qu', 'gn', 'it', 'pl', 'ro', 'nl', 'el', 'cs', 'hu', 'sv', 'sr', 'bg', 'da', 'fi', 'nb', 'sk'];
 
 export const LIMITS = Object.freeze({
   name: 40, tagline: 60, description: 200, controls: 160, source: 60, series: 60, model: 40, harness: 40,
   sessionGoal: 60, sessionHowto: 80, icon: 32 * 1024, charset: 1024,
   page: 25 * MiB, folder: 95 * MiB, folderFiles: 100,
 });
-export const STRIP = Object.freeze({ frames: ['0.jpg', '1.jpg', '2.jpg'], width: 640, height: 480, quality: 58, small: 6000 });
+// The wall's strip. A package's may come big instead, the same 960×720 window at a device scale of 2: the hub keeps that
+// copy for big screens and makes the wall's 640×480 one from it. `small` is the size under which a frame is near blank.
+export const STRIP = Object.freeze({
+  frames: ['0.jpg', '1.jpg', '2.jpg'], width: 640, height: 480, quality: 58, small: 6000,
+  big: Object.freeze({ width: 1920, height: 1440, quality: 90, small: 54000 }),
+});
 
-/** The hub:* tags a game may carry: this page's, then the session protocol's. Any other becomes a stray field on the wall. */
-export const CATALOGUE_TAGS = ['hub:catalogue', 'hub:type', 'hub:genre', 'hub:tags', 'hub:controls', 'hub:model', 'hub:effort', 'hub:harness', 'hub:session', 'hub:source', 'hub:series', 'hub:players', 'hub:multiplayer', 'hub:webgpu', 'hub:name', 'hub:tagline'];
-export const SESSION_TAGS = ['hub:session-players', 'hub:session-mode', 'hub:session-goal', 'hub:session-howto', 'hub:session-minutes'];
+/** The hub:* tags a game may carry: this page's, then the session protocol's. checkPage flags any other; scan.mjs reads only these and the four the README adds (hub:collection, hub:engine, hub:goal, hub:howto). */
+export const CATALOGUE_TAGS = ['hub:catalogue', 'hub:type', 'hub:genre', 'hub:tags', 'hub:controls', 'hub:model', 'hub:effort', 'hub:harness', 'hub:session', 'hub:source', 'hub:series', 'hub:players', 'hub:multiplayer', 'hub:webgpu', 'hub:dualsense', 'hub:name', 'hub:tagline'];
+export const SESSION_TAGS = ['hub:session-players', 'hub:session-mode', 'hub:session-goal', 'hub:session-howto', 'hub:session-minutes', 'hub:moment'];
 /** The card's text for one online mode of several: hub:session-goal-versus. WORD is the mode's own, or a shared world's play. */
-export const MODE_TEXT = /^hub:session-(goal|howto|minutes)-(parallel|ghost|co-op|versus|other)$/;
+export const MODE_TEXT = /^hub:session-(goal|howto|minutes)-(parallel|ghost|moments|co-op|versus|other)$/;
+/** What a game does with a DualSense, beyond what every controller does (hub:dualsense, *Settings and the DualSense*). */
+export const DUALSENSE = ['light bar', 'adaptive triggers', 'haptics', 'motion', 'touchpad', 'speaker', 'microphone'];
+/** The tags a page gives once a moment, and so the one tag it may give many times. */
+export const REPEATED = ['hub:moment'];
+/** What a player does in a moment (hub:moment), the session protocol's list; the hub's is lib/hub/round.js VERBS. */
+export const VERBS = [
+  'aim', 'balance', 'block', 'build', 'catch', 'climb', 'collect', 'defeat', 'defend', 'destroy',
+  'dodge', 'drift', 'escape', 'find', 'fly', 'hide', 'hit', 'jump', 'land', 'park',
+  'race', 'reach', 'score', 'shoot', 'sneak', 'solve', 'steer', 'stop', 'survive', 'throw',
+];
+/** Kept in step with round.js so the downloadable checker can run on its own. */
+export const MOMENTS = Object.freeze({
+  least: 5, perRound: 3, shortest: 3, longest: 60, id: 24, goal: 60,
+  grandfatheredThrough: Date.parse('2026-11-20T20:01:12Z'),
+});
 const isSessionTag = (name) => SESSION_TAGS.includes(name) || MODE_TEXT.test(name);
+
+const hubGames = fileURLToPath(new URL('../../games/', import.meta.url));
+const arrivalFile = new URL('../../data/added.json', import.meta.url);
+const madeFile = new URL('../../data/source-dates.json', import.meta.url);
+let arrivals, made;
+/** Only the hub's own records of a page in its games/ can qualify it under the previous minimum: it arrived by then,
+ *  or it was made by then (its source date; for a game from my-game-matrix, when its run started), so a game built
+ *  when three moments were asked keeps them though it reaches the wall later (round.js, hasMoments). */
+export function minimumMomentsForFile(file) {
+  const rel = path.relative(hubGames, file).split(path.sep).join('/');
+  if (rel.startsWith('../') || path.isAbsolute(rel)) return MOMENTS.least;
+  const read = (url) => (existsSync(url) ? JSON.parse(readFileSync(url, 'utf8')) : {});
+  arrivals ??= read(arrivalFile);
+  made ??= read(madeFile);
+  const by = (date) => Date.parse(date) <= MOMENTS.grandfatheredThrough;
+  return by(arrivals[rel]) || by(made[rel]) ? MOMENTS.perRound : MOMENTS.least;
+}
 
 /* --- text ------------------------------------------------------------------ */
 
@@ -134,8 +173,10 @@ const API_ID = /^[a-z0-9.]+(?:-[a-z0-9.]+)+$/;
 
 /* --- controls: what the Couch draws as keycaps (assets/js/couch/howto.js) -- */
 
-const KEY_WORDS = new Set(['wasd', 'arrows', 'space', 'spacebar', 'shift', 'enter', 'return', 'esc', 'escape', 'tab', 'ctrl', 'alt', 'backspace', 'mouse', 'click', 'drag', 'scroll', 'wheel', 'pointer', 'tap', 'swipe', 'touch', 'joystick', 'gamepad', 'gamepads', 'up', 'down', 'left', 'right']);
-const KEY_PHRASES = [/^(left|right) shift$/i, /^right mouse$/i, /^mouse wheel$/i, /^right click$/i, /^left click$/i, /^arrow keys$/i, /^number keys$/i, /^movement pad$/i, /^point and click$/i];
+const KEY_WORDS = new Set(['wasd', 'arrows', 'space', 'spacebar', 'shift', 'enter', 'return', 'esc', 'escape', 'tab', 'ctrl', 'alt', 'backspace', 'mouse', 'click', 'drag', 'scroll', 'wheel', 'pointer', 'tap', 'swipe', 'touch', 'joystick', 'gamepad', 'gamepads', 'lmb', 'rmb', 'up', 'down', 'left', 'right', 'stick', 'sticks', 'd-pad', 'dpad']);
+const KEY_PHRASES = [/^(left|right) shift$/i, /^right mouse$/i, /^mouse wheel$/i, /^right click$/i, /^left click$/i, /^arrow keys$/i, /^number keys$/i, /^movement pad$/i, /^point and click$/i, /^(left|right) (?:stick|analog|thumbstick)$/i];
+/** A controller's buttons, written as a how-to writes them: a PlayStation's with a capital, shoulders and triggers. */
+const PAD_KEYS = /^(?:Cross|Circle|Square|Triangle|Options|Share|Create|Start|Select|Touchpad|PS|[LR][123]|[LR][BT]|[LR]S|Z[LR])$/;
 const TOKENS = /[A-Za-z0-9–'!.-]+|[/+−,]/g;
 
 function keyAt(words, i, first) {
@@ -145,7 +186,7 @@ function keyAt(words, i, first) {
     const run = words.slice(i, i + n);
     if (run.length === n && KEY_PHRASES.some((p) => p.test(run.join(' ')))) return true;
   }
-  if (KEY_WORDS.has(word.toLowerCase())) return true;
+  if (KEY_WORDS.has(word.toLowerCase()) || PAD_KEYS.test(word)) return true;
   if (/^(shift|ctrl|alt|right)-(click|drag)$/i.test(word)) return true;
   if (/^[A-Z]$/.test(word) || /^F\d{1,2}$/.test(word)) return true;
   if (/^\d+(?:[–-]\d+)?$/.test(word)) return true;
@@ -480,9 +521,10 @@ function translationsProblems(raw, source) {
  */
 /**
  * hub:multiplayer, read: "shared-world co-op 2, split-screen versus 2-4".
- * Each entry is WHERE, then HOW (not for parallel or ghost, which are always a
- * race), then MIN-MAX players. Returns the modes that read, and a problem for
- * each entry that doesn't. The hub reads it the same way (lib/hub/round.js).
+ * Each entry is WHERE, then HOW (not for parallel, ghost or moments, which are
+ * always a race), then MIN-MAX players. Returns the modes that read, and a
+ * problem for each entry that doesn't. The hub reads it the same way
+ * (lib/hub/round.js).
  */
 export function readMultiplayer(text) {
   const modes = [];
@@ -496,14 +538,14 @@ export function readMultiplayer(text) {
     const seats = /^(\d+)(?:\s*[-–]\s*(\d+))?$/.exec(words.at(-1) ?? '');
     const wrong = (why) => problems.push(`${quoted(entry)}: ${why}`);
     if (words.length < 2 || words.length > 3) {
-      wrong('WHERE, then HOW (not for parallel or ghost), then MIN-MAX players');
+      wrong('WHERE, then HOW (not for parallel, ghost or moments), then MIN-MAX players');
       continue;
     }
     if (!MODES.includes(where) && !LOCAL.includes(where)) {
       wrong(`${quoted(where)} is not one of ${list([...MODES, ...LOCAL])}`);
       continue;
     }
-    const race = where === 'parallel' || where === 'ghost';
+    const race = where === 'parallel' || where === 'ghost' || where === 'moments';
     if (race && play !== null) {
       wrong(`${where} is always a race: leave out ${quoted(play)}`);
       continue;
@@ -537,7 +579,51 @@ export function readMultiplayer(text) {
   return { modes, problems };
 }
 
-export function checkPage(html, { folder = null, parse = true, where = 'the page' } = {}) {
+/**
+ * hub:moment, read: one tag a moment, "ID VERB SECONDS GOAL". Returns the
+ * moments that read, and a problem for each tag that doesn't. The hub reads
+ * them the same way (lib/hub/round.js, parseMoments).
+ */
+export function readMoments(texts) {
+  const moments = [];
+  const problems = [];
+  for (const raw of texts) {
+    const text = squish(raw);
+    if (!text) continue;
+    const [id, verb = '', secondsText = '', ...rest] = text.split(' ');
+    const goal = rest.join(' ');
+    const wrong = (why) => problems.push(`${quoted(text)}: ${why}`);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > MOMENTS.id) {
+      wrong(`ID, then VERB, SECONDS and GOAL: the id is lowercase letters, digits and hyphens, at most ${MOMENTS.id} characters`);
+      continue;
+    }
+    if (!VERBS.includes(verb.toLowerCase())) {
+      wrong(`${verb ? `${quoted(verb)} is not` : 'the verb is'} one of ${list(VERBS)}`);
+      continue;
+    }
+    const seconds = Number(secondsText);
+    if (!/^\d+$/.test(secondsText) || seconds < MOMENTS.shortest || seconds > MOMENTS.longest) {
+      wrong(`lasts a whole number of seconds, ${MOMENTS.shortest} to ${MOMENTS.longest}`);
+      continue;
+    }
+    if (!goal) {
+      wrong('ends with its goal: what clears it');
+      continue;
+    }
+    if (goal.length > MOMENTS.goal) {
+      wrong(`its goal is ${goal.length} characters: at most ${MOMENTS.goal}`);
+      continue;
+    }
+    if (moments.some((m) => m.id === id)) {
+      wrong(`the id ${id} is given twice`);
+      continue;
+    }
+    moments.push({ id, verb: verb.toLowerCase(), seconds, goal });
+  }
+  return { moments, problems };
+}
+
+export function checkPage(html, { folder = null, parse = true, where = 'the page', minimumMoments = MOMENTS.least } = {}) {
   const page = readPage(html);
   const problems = [];
   let checks = 0;
@@ -557,7 +643,7 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
     tags.get(meta.name).push(meta);
   }
   const one = (name) => tags.get(name)?.[0]?.content ?? '';
-  for (const [name, found] of tags) if (found.length > 1 && (name.startsWith('hub:') || ['description', 'theme-color', 'viewport'].includes(name))) error(`${name} is given ${found.length} times: give it once`);
+  for (const [name, found] of tags) if (found.length > 1 && !REPEATED.includes(name) && (name.startsWith('hub:') || ['description', 'theme-color', 'viewport'].includes(name))) error(`${name} is given ${found.length} times: give it once`);
 
   // Before anything else in the head: the scan reads the first 512 KB and takes the first of each tag.
   const client = sessionClient(page);
@@ -578,7 +664,7 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
   // The tags this page defines, and only those.
   for (const name of tags.keys()) {
     if (!name.startsWith('hub:')) continue;
-    check(CATALOGUE_TAGS.includes(name) || isSessionTag(name), () => error(`${name} is not a tag of this page or the session protocol: every hub:* tag becomes a field on the wall, so leave it out`));
+    check(CATALOGUE_TAGS.includes(name) || isSessionTag(name), () => error(`${name} is not a tag of this page or the session protocol, so leave it out`));
   }
   check(one('hub:catalogue') === String(VERSION), () => error(tags.has('hub:catalogue') ? `hub:catalogue is ${quoted(one('hub:catalogue'))}: it is 1` : 'no <meta name="hub:catalogue" content="1">'));
 
@@ -680,6 +766,20 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
   }
   if (tags.has('hub:webgpu')) check(one('hub:webgpu') === 'required', () => error('hub:webgpu is "required", or left out'));
 
+  // A DualSense's extras: named from the list, each once, on a game that plays fully on any controller, and reached through AIHubSettings.
+  if (tags.has('hub:dualsense')) {
+    const extras = one('hub:dualsense').split(',').map((x) => x.trim()).filter(Boolean);
+    if (check(extras.length, () => error('hub:dualsense is empty: leave it out for a game that uses none of the extras'))) {
+      const unknown = extras.filter((x) => !DUALSENSE.includes(x));
+      check(!unknown.length, () => error(`hub:dualsense has ${list(unknown.map(quoted))}: name extras from ${list(DUALSENSE)}`));
+      check(new Set(extras).size === extras.length, () => error('hub:dualsense names an extra twice'));
+    }
+    check(tagList.includes('gamepad'), () => warning('hub:dualsense is on a game that plays fully on any controller: tag it gamepad too'));
+    // A folder game's code may be in files of its own: only a game in one file is read for it.
+    if (!folder) check(/\bAIHubSettings\b/.test(html), () => warning('hub:dualsense names extras, but the page never reads window.AIHubSettings, which hands them to it'));
+  }
+  check(!/\bnavigator\s*\.\s*hid\b/.test(html), () => warning("the page opens a controller itself (navigator.hid): in the hub it cannot, and a DualSense's extras come through window.AIHubSettings"));
+
   // Every way it plays together: hub:multiplayer names each, and the older tags agree with it.
   const multiplayerText = one('hub:multiplayer');
   const multiplayer = tags.has('hub:multiplayer') ? readMultiplayer(multiplayerText) : null;
@@ -689,6 +789,16 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
   }
   const modes = multiplayer?.modes ?? [];
   const online = modes.filter((m) => MODES.includes(m.where));
+
+  // Submissions need five. The hub supplies the applicable minimum when auditing its published builds.
+  const momentTexts = (tags.get('hub:moment') ?? []).map((m) => m.content);
+  const playsMoments = online.some((m) => m.where === 'moments') || (!multiplayer && one('hub:session-mode') === 'moments');
+  if (momentTexts.length || playsMoments) {
+    const { moments, problems: momentProblems } = readMoments(momentTexts);
+    for (const problem of momentProblems) error(`hub:moment ${problem}`);
+    if (playsMoments) check(moments.length >= minimumMoments, () => error(`give at least ${minimumMoments} hub:moment tags that read (it has ${moments.length})`));
+    else error('hub:moment goes with moments in hub:multiplayer, the mode that plays them');
+  }
 
   // Sessions: the protocol's tags and client, and what the wall asks of a game friends play together.
   const session = one('hub:session');
@@ -712,7 +822,7 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
     check(type !== 'Tech demo' && type !== 'Tool', () => error(`sessions deal games only: a ${type.toLowerCase()} gives hub:session 0`));
     if (multiplayer) {
       // The session's tags sum up its online modes: the main one, and the seats of them all.
-      if (check(online.length, () => error('hub:session is 1: hub:multiplayer names its online modes too, parallel, ghost or shared-world'))) {
+      if (check(online.length, () => error('hub:session is 1: hub:multiplayer names its online modes too, parallel, ghost, shared-world or moments'))) {
         check(online.some((o) => o.where === mode), () => error(`hub:session-mode is ${quoted(mode)}: the mode of one of its online modes in hub:multiplayer (${list([...new Set(online.map((o) => o.where))])}), the one it plays when nothing says which`));
         const union = [Math.min(...online.map((o) => o.seats[0])), Math.max(...online.map((o) => o.seats[1]))];
         const want = union[0] === union[1] ? String(union[0]) : `${union[0]}-${union[1]}`;
@@ -744,12 +854,12 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
   }
   if (multiplayer) {
     // hub:players is how many play at once, at most: the most any mode seats, a parallel one aside.
-    const together = modes.filter((m) => m.where !== 'parallel');
+    const together = modes.filter((m) => m.where !== 'parallel' && m.where !== 'moments');
     if (together.length) {
       const most = Math.max(...together.map((m) => m.seats[1]));
       const least = Math.min(...together.map((m) => m.seats[0]));
       check(players && players[1] === most && players[0] <= least, () => error(`hub:players is ${tags.has('hub:players') ? quoted(playersText) : 'missing'}: MIN-${most}, the most its modes in hub:multiplayer seat, MIN 1 when one person can play alone`));
-    } else check(!tags.has('hub:players'), () => error('hub:players counts players at once on one device or in a ghost or shared world: a game that plays only in parallel leaves it out'));
+    } else check(!tags.has('hub:players'), () => error('hub:players counts players at once on one device or in a ghost or shared world: a game that plays only in parallel or moments leaves it out'));
     // The play tags say what a mode says, and no more.
     const has = (where, play) => modes.some((m) => (!where || m.where === where) && (!play || m.play === play));
     if (tagList.includes('co-op')) check(has(null, 'co-op'), () => error('hub:tags has "co-op": hub:multiplayer names no co-op mode'));
@@ -897,11 +1007,22 @@ export function jpegInfo(buffer) {
   return out;
 }
 
-/** A strip's problems: covers/SLUG/0.jpg, 1.jpg and 2.jpg, 640×480 baseline JPEG at quality 58, no two alike. `frames` maps a name to its bytes. */
-export function stripProblems(frames, where = 'covers/SLUG') {
+/** Whether a strip was taken big, its 0.jpg 1920×1440: the hub keeps it and makes the wall's copy from it. */
+export function isBigStrip(frames) {
+  const info = jpegInfo(frames.get(STRIP.frames[0]) ?? Buffer.alloc(0));
+  return info.width === STRIP.big.width && info.height === STRIP.big.height;
+}
+
+/** A strip's problems: covers/SLUG/0.jpg, 1.jpg and 2.jpg, 640×480 baseline JPEG at quality 58, no two alike. With `big`
+ *  (a package's strip) it may be taken big instead, 1920×1440 at quality 90, the three one size. `frames` maps a name to
+ *  its bytes. */
+export function stripProblems(frames, where = 'covers/SLUG', { big = false } = {}) {
   const problems = [];
   const error = (text) => problems.push({ level: 'error', text: `${where}/${text}` });
   const seen = new Map();
+  const spec = big && isBigStrip(frames) ? STRIP.big : STRIP;
+  const size = (s) => `${s.width}×${s.height}`;
+  const sizes = big ? `${size(STRIP.big)} or ${size(STRIP)}, the three one size` : size(STRIP);
   for (const name of STRIP.frames) {
     const data = frames.get(name);
     if (!data) {
@@ -913,10 +1034,10 @@ export function stripProblems(frames, where = 'covers/SLUG') {
       error(`${name} is not a JPEG`);
       continue;
     }
-    if (info.width !== STRIP.width || info.height !== STRIP.height) error(`${name} is ${info.width}×${info.height}: ${STRIP.width}×${STRIP.height}`);
+    if (info.width !== spec.width || info.height !== spec.height) error(`${name} is ${info.width}×${info.height}: ${sizes}`);
     if (info.progressive) error(`${name} is a progressive JPEG: baseline`);
-    if (info.quality !== STRIP.quality || !info.exact) error(`${name} is quality ${info.quality ?? '?'}${info.exact ? '' : ' or a table of its own'}: JPEG quality ${STRIP.quality}`);
-    if (data.length < STRIP.small) problems.push({ level: 'warning', text: `${where}/${name} is ${(data.length / 1024).toFixed(1)} KB: very little in it, as in a blank, flat or loading screen` });
+    if (info.quality !== spec.quality || !info.exact) error(`${name} is quality ${info.quality ?? '?'}${info.exact ? '' : ' or a table of its own'}: JPEG quality ${spec.quality}`);
+    if (data.length < spec.small) problems.push({ level: 'warning', text: `${where}/${name} is ${(data.length / 1024).toFixed(1)} KB: very little in it, as in a blank, flat or loading screen` });
     const key = Buffer.from(data).toString('base64');
     if (seen.has(key)) error(`${name} is the same picture as ${seen.get(key)}: three different views`);
     else seen.set(key, name);
@@ -986,7 +1107,7 @@ export function checkGame({ file, folder = null, coversDir = null, rel, library 
   }
 
   const html = readFileSync(file, 'utf8');
-  const result = checkPage(html, { folder: folderInfo, parse, where: folder ? `${rel}/index.html` : rel });
+  const result = checkPage(html, { folder: folderInfo, parse, where: folder ? `${rel}/index.html` : rel, minimumMoments: minimumMomentsForFile(file) });
   problems.push(...result.problems);
   checks += result.checks;
   if (folder) {
@@ -999,8 +1120,10 @@ export function checkGame({ file, folder = null, coversDir = null, rel, library 
     checks++;
     if (!existsSync(strip)) problems.push({ level: 'error', text: `no screenshots: covers/${slug}/0.jpg, 1.jpg and 2.jpg` });
     else {
-      const frames = new Map(readdirSync(strip).filter((name) => !name.startsWith('.')).map((name) => [name, readFileSync(path.join(strip, name))]));
-      problems.push(...stripProblems(frames, `covers/${slug}`));
+      // Regular files alone: a folder or a link beside the frames is no frame, and must not stop the check.
+      const files = readdirSync(strip, { withFileTypes: true }).filter((entry) => !entry.name.startsWith('.') && entry.isFile());
+      const frames = new Map(files.map((entry) => [entry.name, readFileSync(path.join(strip, entry.name))]));
+      problems.push(...stripProblems(frames, `covers/${slug}`, { big: true }));
     }
   }
 
@@ -1104,7 +1227,11 @@ export function libraryProblems({ slug, version, fields }, index) {
   if (existing && !version) problems.push({ level: 'error', text: `the wall already has ${slug} (${existing.name}): choose another file name` });
   else if (existing) problems.push({ level: 'note', text: `${slug} is on the wall as ${existing.name}: this is its build ${version}` });
   const sameName = fields.name && index.names.get(nameKey(fields.name));
-  if (sameName && sameName.slug !== slug) problems.push({ level: 'warning', text: `the wall already shows a game called ${quoted(fields.name)} (${sameName.slug}): this one would show as ${quoted(`${fields.name} (2)`)} or later` });
+  if (sameName && sameName.slug !== slug) {
+    // The wall tells namesakes apart in brackets: the model and effort, else the subtitle, else a nameTag (scripts/lib/names.mjs).
+    const madeBy = [String(fields.model ?? '').replace(/^Claude\s+/i, ''), fields.effort].filter(Boolean).join(' ');
+    problems.push({ level: 'warning', text: `the wall already shows a game called ${quoted(fields.name)} (${sameName.slug}): this one would show as ${quoted(`${fields.name} (${madeBy || 'its subtitle'})`)}, and a "nameTag" in data/overrides.json can choose other words` });
+  }
 
   if (fields.source) {
     const exact = index.sources.get(fields.source);
