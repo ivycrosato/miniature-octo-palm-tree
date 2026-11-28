@@ -4,6 +4,7 @@ import { open, until, OUT } from '../helpers/browser.mjs';
 import { readPng, stats } from '../helpers/png.mjs';
 import { devices } from 'playwright';
 import { join } from 'node:path';
+import { volumes } from './volumes.mjs';
 
 const S = page => page.evaluate(() => window.__slyrim.state());
 const adv = (page, s) => page.evaluate(s => window.__slyrim.advance(s), s);
@@ -319,4 +320,6 @@ export async function run(t) {
       t.eq(P.errors.filter(ok), [], 'look: no console errors');
     } finally { await P.done(); }
   });
+  // 52in1's Music and Effects volumes, with AIHubSettings stubbed (the boot part above checks the 10% music without it)
+  await volumes(t, step);
 }
