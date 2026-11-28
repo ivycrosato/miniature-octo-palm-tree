@@ -61,7 +61,7 @@ export function startHunt(o) {
     const st = huntState({ kit: L.kit, look: { body: L.seat % 2, skin: (1 + L.seat * 2) % 6, hair: L.seat % 4, hairColor: (2 + L.seat * 3) % 8, cloth: (1 + L.seat * 2) % 8 } });
     const at = startAt(L.seat), P = makePlayer(W, at, { state: st, input: L.input, cam: L.cam, index: ctx.players.length, id: L.netId, local: L.local || null, firstOK: o.kind !== 'local' });
     P.being.netId = L.netId; P.seat = L.seat; P.frozen = true; P.sheathed = false; P.refreshGear(); if (o.kind === 'local') P.view = 'third';
-    H.names[L.netId] = L.name; H.colors[L.netId] = E.PLAYER_COLORS[L.seat % 4]; H.glory[L.netId] = 0;
+    H.names[L.netId] = L.name; H.colors[L.netId] = L.color || E.PLAYER_COLORS[L.seat % 4]; H.glory[L.netId] = 0;   // (a session's seat colour is the hub's)
     ctx.players.push(P);
   }
   ctx.player = ctx.players[0] || null; ctx.state = ctx.player ? ctx.player.S : huntState();
@@ -120,30 +120,35 @@ function stepRules(dt) {
 /* ---- ghosts (ghost mode) and remote players (shared world): see-through card rigs with names ---- */
 function ghostFor(id, o = {}) {
   let g = H.ghosts.get(id); if (g) return g;
-  const seat = H.info ? Math.max(0, H.info.players.findIndex(p => p.id === id)) : 1, color = E.PLAYER_COLORS[seat % 4];
+  const p = H.info && H.info.players.find(q => q.id === id), seat = H.info ? Math.max(0, H.info.players.indexOf(p)) : 1, color = (p && p.color) || E.PLAYER_COLORS[seat % 4];
   const rig = makeRig({}, { size: 1.05, outfit: 'tunic', colors: { cloth: color, hair: '#4a3020', skin: '#e8b996' } }); rig.o.weapon = 'sword';
   const W = ctx.world, a = W.mob({ x: START.x * U, y: START.y * U, rig, r: 4.5, half: 9, mass: 1, fly: true });
   try { a.col.setSensor(true); } catch (e) { /* (an older Rapier: the ghost still changes nothing in the rules) */ }
   a.fade = o.solid ? 1 : .45;
-  g = { id, a, color, name: (H.info && (H.info.players.find(p => p.id === id) || {}).name) || '', p: null, f: 0, h: 100, being: null };
+  g = { id, a, rig, color, name: (p && p.name) || '', p: null, f: 0, h: 100, being: null };
   if (o.being) { g.being = makeBeing({ kind: 'remote', team: 'remote', a, r: 5, h: 28, hp: 100, maxHp: 100, id: 'remote_' + id }); g.being.netId = id; g.being.puppet = true; g.being.floorHp = 1; H.netMap.set(id, g.being); }
   H.ghosts.set(id, g); return g;
 }
+const GHOST_SHIELD = { color: '#7a5a3a', boss: '#c6d0dc', mark: null };   // (the round's hide shield)
 function removeGhost(g) { if (g.being) removeBeing(g.being); if (ctx.world && g.a) ctx.world.remove(g.a); }
 function stepGhosts(dt) {
   for (const g of H.ghosts.values()) {
     if (!g.p) { g.a.visible = false; continue; } g.a.visible = g.area === undefined || g.area === 'north_watch';
     const a = g.a, dx = g.p[0] - a.x, dy = g.p[1] - a.y, dz = g.p[2] - a.z, d = Math.hypot(dx, dy);
     if (d > 3 * M) a.place(g.p[0], g.p[1], g.p[2]); else { a.vx = dx * 8; a.vy = dy * 8; a.vz = dz * 8; }
-    a.facing += clamp(angDiff(a.facing, g.f), -6 * dt, 6 * dt); a.anim = { pose: g.dn ? 'die' : null, down: g.dn ? 1 : 0 };
+    a.facing += clamp(angDiff(a.facing, g.f), -6 * dt, 6 * dt); const n = g.an;
+    a.anim = g.dn || !n ? { pose: g.dn ? 'die' : null, down: g.dn ? 1 : 0 } : { pose: n[0] || null, attack: n[1] || null, crouch: !!n[2], sprint: !!n[3], stance: n[4] ? 'ready' : null };
+    if (n && !g.dn) { const st = g.rig.state; g.rig.o.weapon = n[5] || null; st.bowDraw = n[6] || 0; st.shield = n[7] ? GHOST_SHIELD : null; st.shieldUp = n[0] === 'block'; }
     if (g.being) { g.being.hp = g.h; g.being.alive = !g.dn; }
   }
 }
 /* ---- the session's messages ---- */
 const dm = v => Math.round(v / M * 10), un = v => v / 10 * M, ang = f => Math.round(((f % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 256), unAng = a => a / 256 * 6.2832;
+/** what a player is doing, for their ghost: [pose, attack phase, crouch, sprint, ready, weapon in hand, bow draw, shield] */
+const doing = P => { const n = P.a.anim || {}, r = P.rig; return [n.pose || 0, n.attack || 0, n.crouch ? 1 : 0, n.sprint ? 1 : 0, n.stance ? 1 : 0, (r && r.o.weapon) || 0, r && r.state.bowDraw ? Math.round(r.state.bowDraw * 10) / 10 : 0, r && r.state.shield ? 1 : 0]; };
 function sessionNet(info) {
   const net = H.net = ctx.net = makeNet(window.AIHub), shared = info.mode === 'shared-world';
-  net.on('g', (d, from) => { const g = ghostFor(from); g.p = [d.p[0], d.p[1], d.p[2]]; g.f = d.f; g.h = d.h; g.area = d.area; g.dn = d.dn; });
+  net.on('g', (d, from) => { const g = ghostFor(from); g.p = [d.p[0], d.p[1], d.p[2]]; g.f = d.f; g.h = d.h; g.area = d.area; g.dn = d.dn; g.an = Array.isArray(d.an) ? d.an : null; });
   if (!shared) return;
   net.on('p', (d, from) => { if (!H.client) { const g = ghostFor(from, { being: true, solid: true }); g.p = [un(d.p[0]), un(d.p[1]), un(d.p[2])]; g.f = unAng(d.f); g.h = d.h; if (d.dn && !g.dn && H.versus) { addGlory(from, -50); const k = g.being && idOf(g.being.lastHitBy); if (k && k !== from) addGlory(k, 100); } g.dn = !!d.dn; } });
   net.on('hit', (d, from) => {   // a client's hit claim on a host object: checked for range, then applied
@@ -177,7 +182,7 @@ function stepNet() {
   const info = H.info, hub = window.AIHub, net = H.net, P = ctx.player, now = performance.now(); if (!net || !ctx.sessionLive) return;
   const own = info.mode === 'parallel' || info.mode === 'ghost';
   if (own && now - H.lastProg > 1000 && !H.sent) { H.lastProg = now; const g = Math.round(H.glory[info.me] || 0); hub.progress({ score: g, label: T('round.progress', { glory: g }) }); }
-  if (info.mode === 'ghost' && P && now - H.lastPose > 125) { H.lastPose = now; const a = P.a; net.send({ t: 'g', p: [Math.round(a.x), Math.round(a.y), Math.round(a.z)], f: Math.round(a.facing * 40) / 40, h: Math.round(P.S.hp / P.S.max.hp * 100), area: 'north_watch', dn: P.dead ? 1 : 0 }, { reliable: false }); }
+  if (info.mode === 'ghost' && P && now - H.lastPose > 125) { H.lastPose = now; const a = P.a; net.send({ t: 'g', p: [Math.round(a.x), Math.round(a.y), Math.round(a.z)], f: Math.round(a.facing * 40) / 40, h: Math.round(P.S.hp / P.S.max.hp * 100), area: 'north_watch', dn: P.dead ? 1 : 0, an: doing(P) }, { reliable: false }); }
   if (info.mode === 'shared-world') {
     if (!H.client && now - H.lastSnap > 100) {
       H.lastSnap = now; H.snapN++; const pl = [];
@@ -198,7 +203,7 @@ function stepNet() {
 export function report(timeUp) {
   if (H.sent || H.ended) return; const hub = window.AIHub, info = H.info; H.sent = true;
   const me = info.me, st = stat(me), aw = [];
-  if (H.killer === me) aw.push(T('round.award.killer')); if (!H.seen[me] && H.hitFirst[me]) aw.push(T('round.award.unseen'));
+  if (H.killer === me) aw.push({ title: T('round.award.killer') }); if (!H.seen[me] && H.hitFirst[me]) aw.push({ title: T('round.award.unseen') });   // (titles of 24 or fewer: the hub cuts longer)
   const stats = { [T('round.stat.glory')]: Math.round(H.glory[me] || 0), [T('round.stat.damage')]: Math.round(st.damage), [T('round.stat.kills')]: st.kills, [T('round.stat.sneak')]: st.sneak };
   if (info.mode === 'shared-world') {
     if (!info.isHost) return;
@@ -215,7 +220,8 @@ function hudFor(P, timeMs, rect = [0, 0, 1, 1], names = true) {
   if (D && !D.gone && (D.puppet ? D.net && D.net.alive : D.alive)) { info.enemy = { name: T(D.name), hp: D.puppet ? D.net.hp * D.maxHp : D.hp, max: D.maxHp, boss: true }; const q = posOf(D); info.markers.push({ x: q.x, y: q.y, kind: 'quest' }); }
   for (const Q of ctx.players) if (Q !== P && Q.a) info.markers.push({ x: Q.a.x, y: Q.a.y, kind: 'player', color: H.colors[idOf(Q.being)] });
   for (const g of H.ghosts.values()) if (g.a && g.a.visible) info.markers.push({ x: g.a.x, y: g.a.y, kind: 'player', color: g.color });
-  info.corner = [T('round.time', { time: fmt(Math.max(0, LIMIT_MS - timeMs)) }), T('round.glory', { glory: num(H.glory[id] || 0) })];
+  const lim = H.kind === 'session' && H.info && H.info.limitMs > 0 ? H.info.limitMs : LIMIT_MS;   // (a session ends at the hub's limit)
+  info.corner = [T('round.time', { time: fmt(Math.max(0, lim - timeMs)) }), T('round.glory', { glory: num(H.glory[id] || 0) })];
   if (H.versus) { const best = Object.entries(H.glory).sort((a, b) => b[1] - a[1])[0]; if (best) info.corner.push(T('round.leader', { name: H.names[best[0]] || best[0], glory: num(best[1]) })); }
   info.center = H.hostLeft ? T('round.host_left') : H.count ? String(H.count) : P.dead ? T('round.down') : H.won && H.kind !== 'session' ? T('round.dragon_dead') : '';
   const W = P.world, rx = v => (v - rect[0]) / rect[2], ry = v => (v - rect[1]) / rect[3]; info.ghosts = [...H.ghosts.values()].filter(g => g.p && g.a.visible).map(g => { const s = W.project(g.a.x, g.a.y, g.a.z + 40); return { name: g.name, color: g.color, on: !!s, sx: s ? rx(s[0] / ctx.game.W) : 0, sy: s ? ry(s[1] / ctx.game.H) : 0 }; });
@@ -227,14 +233,15 @@ export const hunt = {
   H,
   /** a session's round (the boot's last step before ready()) */
   build(info) {
-    const shared = info.mode === 'shared-world', me = info.me;
+    const shared = info.mode === 'shared-world', me = info.me, mine = info.players.find(p => p.id === me) || {};
     startHunt({ kind: 'session', info, seed: info.seed, versus: info.play === 'versus', n: info.players.length, client: shared && !info.isHost, server: !!info.server,
-      locals: info.server ? [] : [{ input: ctx.game.input, seat: Math.max(0, info.players.findIndex(p => p.id === me)), name: (info.players.find(p => p.id === me) || {}).name || '', netId: me }] });
+      locals: info.server ? [] : [{ input: ctx.game.input, seat: Math.max(0, info.players.indexOf(mine)), name: mine.name || '', color: mine.color, netId: me }] });
     sessionNet(info);
     const hub = window.AIHub;
     hub.on('start', () => { ctx.sessionLive = true; });
     hub.on('time-up', () => { H.over = true; report(true); });
-    hub.on('end', () => { H.ended = true; H.on = false; ctx.sessionLive = false; if (H.net) H.net.closed = true; ctx.game.input.clear(); if (ctx.audio) ctx.audio.stopAll(); });
+    hub.on('end', () => {   // the sound stops for good: the music director wants nothing, the master goes to 0 (mute, not the Sound setting)
+      H.ended = true; H.on = false; ctx.sessionLive = false; ctx.mode.ended = true; if (H.net) H.net.closed = true; ctx.game.input.clear(); if (ctx.audio) ctx.audio.stopAll(); if (ctx.game.audio) ctx.game.audio.mute(true); });
     hub.on('leave', e => { const g = H.ghosts.get(e.id); if (g) { removeGhost(g); H.ghosts.delete(e.id); } if (info.mode === 'shared-world' && !info.isHost && e.id === info.host) H.hostLeft = true; });
     ctx.sessionLive = false;
   },

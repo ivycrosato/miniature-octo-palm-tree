@@ -4,7 +4,7 @@
 import { ctx, M } from '../core/ctx.js';
 import { bus } from '../core/bus.js';
 import { get } from '../core/registry.js';
-import { INSTRUMENTS, noise, osc, env, formant, notesOf, drum, freqOf, noiseBuf } from './synth.js';
+import { INSTRUMENTS, noise, osc, env, formant, notesOf, drum, freqOf, noiseBuf, rand } from './synth.js';
 import { SONGS, STINGS } from './songs.js';
 
 let A = null;   // the engine's audio
@@ -44,14 +44,14 @@ const FX = {
   lever: (ac, o, t) => { osc(ac, 'square', 200, t, .08, o, { vol: .08 }); noise(ac, t + .1, .2, o, { type: 'lowpass', freq: 500, vol: .2 }); },
   page: (ac, o, t) => noise(ac, t, .25, o, { type: 'highpass', freq: 2500, to: 5000, vol: .07 }),
   unlock: (ac, o, t) => { osc(ac, 'square', 1200, t, .04, o, { vol: .08 }); osc(ac, 'square', 800, t + .09, .06, o, { vol: .1 }); },
-  strain: (ac, o, t) => { for (let i = 0; i < 5; i++) osc(ac, 'square', 2600 + Math.random() * 500, t + i * .03, .02, o, { vol: .04 }); },
+  strain: (ac, o, t) => { for (let i = 0; i < 5; i++) osc(ac, 'square', 2600 + rand() * 500, t + i * .03, .02, o, { vol: .04 }); },
   pick_break: (ac, o, t) => { osc(ac, 'square', 3000, t, .05, o, { to: 1200, vol: .12 }); noise(ac, t, .08, o, { type: 'highpass', freq: 4000, vol: .1 }); },
   chop: (ac, o, t) => { noise(ac, t, .15, o, { type: 'bandpass', freq: 700, vol: .35 }); osc(ac, 'triangle', 180, t, .15, o, { to: 90, vol: .2 }); },
   anvil: (ac, o, t) => { for (const f of [1046, 1660, 2490]) osc(ac, 'triangle', f, t, .9, o, { vol: .07, a: .001, r: .85 }); noise(ac, t, .05, o, { type: 'highpass', freq: 2000, vol: .2 }); },
   forge: (ac, o, t) => { FX.anvil(ac, o, t); FX.anvil(ac, o, t + .35); },
   smelt: (ac, o, t) => noise(ac, t, 1, o, { type: 'lowpass', freq: 300, vol: .3, a: .2 }), smelter: (ac, o, t) => FX.smelt(ac, o, t),
   tan: (ac, o, t) => { for (let i = 0; i < 3; i++) noise(ac, t + i * .2, .15, o, { type: 'bandpass', freq: 900, vol: .1 }); }, tanning: (ac, o, t) => FX.tan(ac, o, t),
-  brew: (ac, o, t) => { for (let i = 0; i < 6; i++) osc(ac, 'sine', 300 + Math.random() * 400, t + i * .08, .1, o, { to: 900, vol: .05 }); },
+  brew: (ac, o, t) => { for (let i = 0; i < 6; i++) osc(ac, 'sine', 300 + rand() * 400, t + i * .08, .1, o, { to: 900, vol: .05 }); },
   cook: (ac, o, t) => noise(ac, t, .8, o, { type: 'bandpass', freq: 2000, q: .7, vol: .1 }),
   fizzle: (ac, o, t) => noise(ac, t, .4, o, { type: 'highpass', freq: 2000, to: 500, vol: .1 }),
   mine: (ac, o, t) => { noise(ac, t, .1, o, { type: 'bandpass', freq: 1800, vol: .3 }); osc(ac, 'triangle', 900, t, .2, o, { vol: .08 }); },
@@ -90,7 +90,7 @@ const STEP = {
 };
 /* ---- reverb: a code-made impulse response per space ---- */
 const IR = new WeakMap();
-function reverb(ac, secs = 2.6) { let m = IR.get(ac); if (!m) IR.set(ac, m = {}); if (m[secs]) return m[secs]; const n = Math.round(ac.sampleRate * secs), b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); } const cv = ac.createConvolver(); cv.buffer = b; return (m[secs] = cv); }
+function reverb(ac, secs = 2.6) { let m = IR.get(ac); if (!m) IR.set(ac, m = {}); if (m[secs]) return m[secs]; const n = Math.round(ac.sampleRate * secs), b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (rand() * 2 - 1) * Math.pow(1 - i / n, 3); } const cv = ac.createConvolver(); cv.buffer = b; return (m[secs] = cv); }
 const SPACE = { hrimdal: 1.4, ravenmound_barrow: 3.2, silvervein_mine: 2.6, ashgrip_keep: 2.2, hall_of_echoes_in: 3.6, long_hall: 1.8 };
 /* ---- the shout: three syllables with formants, a sub boom, a long reverb ---- */
 const WORD_VOWEL = { var: 'ah', kolt: 'oh', brask: 'ah', skard: 'ah', elm: 'eh', hvis: 'ee' };
@@ -104,19 +104,28 @@ function shoutSound(ac, o, t, id, words, learn) {
   osc(ac, 'sine', 70, t, 1.4, o, { to: 25, vol: .6, r: 1.2 }); noise(ac, t, .8, cv, { type: 'lowpass', freq: 300, vol: .4 });
 }
 /* ---- voices: Animalese-like gibberish, one chirp per syllable ---- */
-const SCRIPT = { cjk: /[぀-ヿ㐀-鿿가-힯]/, arabic: /[؀-ۿ]/ };
+const SCRIPT = { cjk: /[぀-ヿ㐀-鿿가-힯]/, arabic: /[؀-ۿ]/,
+  // scripts whose letters and marks join into one written syllable: a chirp per grapheme, not every other letter
+  built: /[\p{sc=Deva}\p{sc=Beng}\p{sc=Guru}\p{sc=Gujr}\p{sc=Orya}\p{sc=Taml}\p{sc=Telu}\p{sc=Knda}\p{sc=Mlym}\p{sc=Sinh}\p{sc=Thai}\p{sc=Laoo}\p{sc=Tibt}\p{sc=Mymr}\p{sc=Khmr}\p{sc=Ethi}]/u };
+const STOP = /[\p{Sentence_Terminal}:;]/u, COMMA = /[,、،，]/;   // (any script's sentence end: 。 ? ؟ । ። ...)
+const GRAPHEMES = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+const graphemes = s => GRAPHEMES ? Array.from(GRAPHEMES.segment(s), g => g.segment) : s.match(/\P{M}\p{M}*/gu) || [];
 /** the chirps of a line: [{ t (s from the start), cp (a code point), end (a sentence end) }] */
 export function syllables(text, speed = 1) {
   const out = []; let t = 0, run = 0; const step = .085 / speed;
   const words = text.split(/(\s+)/);
   for (const w of words) {
     if (/^\s+$/.test(w)) { t += step * .4; run = 0; continue; }
-    const chars = Array.from(w);
-    if (SCRIPT.arabic.test(w)) { const n = chars.length > 4 ? 2 : 1; for (let i = 0; i < n; i++) { out.push({ t, cp: w.codePointAt(i) || 1600 }); t += step * 1.2; } }
-    else for (const c of chars) {
-      if (/[.?!:;]/.test(c)) { t += step * 3; continue; } if (/[,、،]/.test(c)) { t += step * 1.5; continue; } if (!/[\p{L}\p{N}]/u.test(c)) continue;
-      if (SCRIPT.cjk.test(c)) { out.push({ t, cp: c.codePointAt(0) }); t += step * 1.4; continue; }
-      run++; if (run % 2 === 1 || /[aeiouy]/i.test(c) && run % 3 === 0) { out.push({ t, cp: c.codePointAt(0) }); t += step; }
+    // a word's letter runs and the marks between them: the stops are checked first, so Arabic's ؟ and ، pause too
+    for (const p of w.match(/[\p{L}\p{N}\p{M}]+|[^\p{L}\p{N}\p{M}]/gu) || []) {
+      if (STOP.test(p)) { t += step * 3; continue; } if (COMMA.test(p)) { t += step * 1.5; continue; } if (!/[\p{L}\p{N}]/u.test(p)) continue;
+      if (SCRIPT.arabic.test(p)) { const n = Array.from(p).length > 4 ? 2 : 1; for (let i = 0; i < n; i++) { out.push({ t, cp: p.codePointAt(i) || 1600 }); t += step * 1.2; } continue; }
+      if (SCRIPT.built.test(p)) { for (const g of graphemes(p)) { out.push({ t, cp: g.codePointAt(0) }); t += step; } continue; }
+      for (const c of Array.from(p)) {
+        if (!/[\p{L}\p{N}]/u.test(c)) continue;
+        if (SCRIPT.cjk.test(c)) { out.push({ t, cp: c.codePointAt(0) }); t += step * 1.4; continue; }
+        run++; if (run % 2 === 1 || /[aeiouy]/i.test(c) && run % 3 === 0) { out.push({ t, cp: c.codePointAt(0) }); t += step; }
+      }
     }
   }
   return out;
@@ -140,7 +149,7 @@ let track = null, valleyGap = 0, valleyK = 0, nextT = 0, combatK = 0, voices = [
 function want() {
   const m = ctx.mode ? ctx.mode.kind : 'title';
   if (m === 'title' || ctx.attract) return 'title';
-  if (m !== 'campaign' && m !== 'round' && m !== 'local') return null;
+  if (m !== 'campaign' && m !== 'round' && m !== 'local' || ctx.mode.ended) return null;   // (a session's round after end: silent)
   const P = ctx.player; if (!P) return null;
   if (ctx.beings.some(b => b.kind === 'dragon' && b.alive && b.world === ctx.worldId && Math.hypot(b.a.x - P.a.x, b.a.y - P.a.y) < 220 * M)) return 'oldvoice';
   if (P.combatT > 0 || combatK > 0) return 'steel';
@@ -155,7 +164,7 @@ function stepMusic(dt) {
   if (!A || songMelody) return;
   let w = want(); if (!w) { if (track) { A.stopMusic(1.5); track = null; } return; }
   if (w === 'valley') {   // played once, then 60 to 120 s of silence
-    if (track === 'valley') { if (A.song && A.pos && A.pos.playing) return; valleyGap -= dt; if (valleyGap > 0) return; valleyK = (valleyK + 1) % 3; valleyGap = 60 + Math.random() * 60; A.music(SONGS['valley' + (valleyK + 1)], { loop: false, fade: 2 }); return; }
+    if (track === 'valley') { if (A.song && A.pos && A.pos.playing) return; valleyGap -= dt; if (valleyGap > 0) return; valleyK = (valleyK + 1) % 3; valleyGap = 60 + rand() * 60; A.music(SONGS['valley' + (valleyK + 1)], { loop: false, fade: 2 }); return; }
     track = 'valley'; valleyGap = 8; A.stopMusic(2); return;
   }
   if (w === track) { if (w === 'steel') A.layer('drums', ctx.player && ctx.player.combatT > 2 ? 1 : 0, 1); return; }
@@ -204,11 +213,21 @@ export const audioApi = {
   }
 };
 export function setupAudio(game) {
-  A = game.audio; ctx.audio = audioApi;
+  A = game.audio; ctx.audio = audioApi; followHub();
   if (A && A.instrument) for (const [k, fn] of Object.entries(INSTRUMENTS)) A.instrument(k, fn);
   game.hook('input', dt => { stepMusic(dt); combatK = Math.max(0, combatK - dt); if ((ctx.game.real * 2 | 0) !== ((ctx.game.real - dt) * 2 | 0)) stepAmbience(); });
   bus.on('combat_start', () => { combatK = 6; });
   bus.on('talk_open', () => A && A.duck(true)); bus.on('talk_close', () => { if (A) A.duck(false); audioApi.stopVoice(); });
   bus.on('player_dead', () => audioApi.sting('death'));
+}
+/** 52in1's Music and Effects volumes (window.AIHubSettings) multiply the game's own: the music bus by music, the effects
+ *  and voice buses by effects, again on 'change'. Every engine path (settings, duck, mute, the first sound) ends in
+ *  applyVolume, so this copy's wraps it. The master volume is the hub's: never touched */
+function followHub() {
+  const hub = window.AIHubSettings; if (!A || !hub) return;
+  const own = A.applyVolume.bind(A);
+  A.applyVolume = () => { own(); if (!A.ctx) return; const e = hub.effects ?? 1; A._musBus.gain.value *= hub.music ?? 1; A._sfxBus.gain.value *= e; A._voiceBus.gain.value *= e; };
+  if (hub.addEventListener) hub.addEventListener('change', () => A.applyVolume());
+  A.applyVolume();
 }
 export { SONGS, STINGS, FX };

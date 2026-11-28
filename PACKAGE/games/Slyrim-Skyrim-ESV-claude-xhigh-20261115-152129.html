@@ -499,8 +499,8 @@
 <meta name="hub:catalogue" content="1">
 <meta name="hub:type" content="Game">
 <meta name="hub:genre" content="RPG">
-<meta name="hub:tags" content="action-rpg, open world, fantasy, stealth, co-op">
-<meta name="hub:controls" content="WASD to move; mouse to look; click to attack; right click to block; E to use; Z to shout; C to sneak; Tab for menu; arrows for player 2; gamepad to play">
+<meta name="hub:tags" content="action-rpg, open world, fantasy, stealth, gamepad">
+<meta name="hub:controls" content="WASD to move; mouse to look; click to attack; hold right click to block; E to use; Z to shout; C to sneak; Tab for menu; arrows for player 2; gamepad to play">
 <meta name="hub:model" content="Claude">
 <meta name="hub:effort" content="xhigh">
 <meta name="hub:harness" content="Claude Code">
@@ -508,10 +508,11 @@
 <meta name="hub:source" content="The Elder Scrolls V: Skyrim">
 <meta name="hub:players" content="1-4">
 <meta name="hub:multiplayer" content="parallel 1-4, ghost 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2-4">
+<meta name="hub:dualsense" content="haptics">
 <meta name="hub:session-players" content="1-4">
 <meta name="hub:session-mode" content="ghost">
 <meta name="hub:session-goal" content="Kill the North Watch dragon. The fastest time wins.">
-<meta name="hub:session-howto" content="WASD move; mouse look; click attack; right click block; Z shout; E use">
+<meta name="hub:session-howto" content="WASD move; mouse look; click attack; hold right click block; Z shout; E use">
 <meta name="hub:session-minutes" content="6">
 <meta name="hub:session-goal-co-op" content="Kill the North Watch dragon together before time ends.">
 <meta name="hub:session-goal-versus" content="Get the most glory. The killing blow gives 500 glory.">
@@ -20135,6 +20136,25 @@ var init_skills = __esm(() => {
   };
 });
 
+// src/core/rng.js
+function rng(seed = 1) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = a + 1831565813 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var hashStr = (s) => {
+  let h = 2166136261;
+  for (let i = 0;i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+
 // src/core/math.js
 function noise2(x, y) {
   const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, X = xi & 255, Y = yi & 255;
@@ -20713,25 +20733,6 @@ var init_kit = __esm(() => {
     };
   })();
 });
-
-// src/core/rng.js
-function rng(seed = 1) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = a + 1831565813 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-var hashStr = (s) => {
-  let h = 2166136261;
-  for (let i = 0;i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-};
 
 // src/combat/damage.js
 function computeHit(hit, target) {
@@ -22382,6 +22383,9 @@ function wake(b) {
   bus.emit("wake", { being: b });
 }
 function stepAI(dt) {
+  const hub = window.AIHub;
+  if (ctx.mode && ctx.mode.kind === "round" && hub && hub.seeded && !(hub.time() >= 0))
+    return;
   const P = ctx.player;
   tokens = 0;
   for (const b of ai)
@@ -23782,6 +23786,7 @@ init_registry();
 // src/audio/synth.js
 var NOISE = new WeakMap;
 var PLUCK = new WeakMap;
+var rand = rng(328061);
 function noiseBuf(ac) {
   let b = NOISE.get(ac);
   if (b)
@@ -23814,7 +23819,7 @@ function noise(ac, t, dur, out, o = {}) {
   const g = env(ac, t, dur, o.vol ?? 0.3, o.a ?? 0.005, o.r ?? dur * 0.8);
   node.connect(g);
   g.connect(out);
-  n.start(t, Math.random() * 0.5);
+  n.start(t, rand() * 0.5);
   n.stop(t + dur + 0.05);
   return n;
 }
@@ -24174,7 +24179,7 @@ var FX2 = {
   },
   strain: (ac, o, t) => {
     for (let i = 0;i < 5; i++)
-      osc(ac, "square", 2600 + Math.random() * 500, t + i * 0.03, 0.02, o, { vol: 0.04 });
+      osc(ac, "square", 2600 + rand() * 500, t + i * 0.03, 0.02, o, { vol: 0.04 });
   },
   pick_break: (ac, o, t) => {
     osc(ac, "square", 3000, t, 0.05, o, { to: 1200, vol: 0.12 });
@@ -24202,7 +24207,7 @@ var FX2 = {
   tanning: (ac, o, t) => FX2.tan(ac, o, t),
   brew: (ac, o, t) => {
     for (let i = 0;i < 6; i++)
-      osc(ac, "sine", 300 + Math.random() * 400, t + i * 0.08, 0.1, o, { to: 900, vol: 0.05 });
+      osc(ac, "sine", 300 + rand() * 400, t + i * 0.08, 0.1, o, { to: 900, vol: 0.05 });
   },
   cook: (ac, o, t) => noise(ac, t, 0.8, o, { type: "bandpass", freq: 2000, q: 0.7, vol: 0.1 }),
   fizzle: (ac, o, t) => noise(ac, t, 0.4, o, { type: "highpass", freq: 2000, to: 500, vol: 0.1 }),
@@ -24316,7 +24321,7 @@ function reverb(ac, secs = 2.6) {
   for (let c = 0;c < 2; c++) {
     const d = b.getChannelData(c);
     for (let i = 0;i < n; i++)
-      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      d[i] = (rand() * 2 - 1) * Math.pow(1 - i / n, 3);
   }
   const cv = ac.createConvolver();
   cv.buffer = b;
@@ -24349,7 +24354,15 @@ function shoutSound(ac, o, t, id, words, learn) {
   osc(ac, "sine", 70, t, 1.4, o, { to: 25, vol: 0.6, r: 1.2 });
   noise(ac, t, 0.8, cv, { type: "lowpass", freq: 300, vol: 0.4 });
 }
-var SCRIPT = { cjk: /[぀-ヿ㐀-鿿가-힯]/, arabic: /[؀-ۿ]/ };
+var SCRIPT = {
+  cjk: /[぀-ヿ㐀-鿿가-힯]/,
+  arabic: /[؀-ۿ]/,
+  built: /[\p{sc=Deva}\p{sc=Beng}\p{sc=Guru}\p{sc=Gujr}\p{sc=Orya}\p{sc=Taml}\p{sc=Telu}\p{sc=Knda}\p{sc=Mlym}\p{sc=Sinh}\p{sc=Thai}\p{sc=Laoo}\p{sc=Tibt}\p{sc=Mymr}\p{sc=Khmr}\p{sc=Ethi}]/u
+};
+var STOP = /[\p{Sentence_Terminal}:;]/u;
+var COMMA = /[,、،，]/;
+var GRAPHEMES = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+var graphemes = (s) => GRAPHEMES ? Array.from(GRAPHEMES.segment(s), (g) => g.segment) : s.match(/\P{M}\p{M}*/gu) || [];
 function syllables(text, speed = 1) {
   const out = [];
   let t = 0, run = 0;
@@ -24361,23 +24374,33 @@ function syllables(text, speed = 1) {
       run = 0;
       continue;
     }
-    const chars = Array.from(w);
-    if (SCRIPT.arabic.test(w)) {
-      const n = chars.length > 4 ? 2 : 1;
-      for (let i = 0;i < n; i++) {
-        out.push({ t, cp: w.codePointAt(i) || 1600 });
-        t += step * 1.2;
+    for (const p of w.match(/[\p{L}\p{N}\p{M}]+|[^\p{L}\p{N}\p{M}]/gu) || []) {
+      if (STOP.test(p)) {
+        t += step * 3;
+        continue;
       }
-    } else
-      for (const c of chars) {
-        if (/[.?!:;]/.test(c)) {
-          t += step * 3;
-          continue;
+      if (COMMA.test(p)) {
+        t += step * 1.5;
+        continue;
+      }
+      if (!/[\p{L}\p{N}]/u.test(p))
+        continue;
+      if (SCRIPT.arabic.test(p)) {
+        const n = Array.from(p).length > 4 ? 2 : 1;
+        for (let i = 0;i < n; i++) {
+          out.push({ t, cp: p.codePointAt(i) || 1600 });
+          t += step * 1.2;
         }
-        if (/[,、،]/.test(c)) {
-          t += step * 1.5;
-          continue;
+        continue;
+      }
+      if (SCRIPT.built.test(p)) {
+        for (const g of graphemes(p)) {
+          out.push({ t, cp: g.codePointAt(0) });
+          t += step;
         }
+        continue;
+      }
+      for (const c of Array.from(p)) {
         if (!/[\p{L}\p{N}]/u.test(c))
           continue;
         if (SCRIPT.cjk.test(c)) {
@@ -24391,6 +24414,7 @@ function syllables(text, speed = 1) {
           t += step;
         }
       }
+    }
   }
   return out;
 }
@@ -24440,7 +24464,7 @@ function want() {
   const m = ctx.mode ? ctx.mode.kind : "title";
   if (m === "title" || ctx.attract)
     return "title";
-  if (m !== "campaign" && m !== "round" && m !== "local")
+  if (m !== "campaign" && m !== "round" && m !== "local" || ctx.mode.ended)
     return null;
   const P = ctx.player;
   if (!P)
@@ -24478,7 +24502,7 @@ function stepMusic(dt) {
       if (valleyGap > 0)
         return;
       valleyK = (valleyK + 1) % 3;
-      valleyGap = 60 + Math.random() * 60;
+      valleyGap = 60 + rand() * 60;
       A2.music(SONGS["valley" + (valleyK + 1)], { loop: false, fade: 2 });
       return;
     }
@@ -24680,6 +24704,7 @@ var audioApi = {
 function setupAudio(game) {
   A2 = game.audio;
   ctx.audio = audioApi;
+  followHub();
   if (A2 && A2.instrument)
     for (const [k, fn] of Object.entries(INSTRUMENTS))
       A2.instrument(k, fn);
@@ -24699,6 +24724,24 @@ function setupAudio(game) {
     audioApi.stopVoice();
   });
   bus.on("player_dead", () => audioApi.sting("death"));
+}
+function followHub() {
+  const hub = window.AIHubSettings;
+  if (!A2 || !hub)
+    return;
+  const own = A2.applyVolume.bind(A2);
+  A2.applyVolume = () => {
+    own();
+    if (!A2.ctx)
+      return;
+    const e = hub.effects ?? 1;
+    A2._musBus.gain.value *= hub.music ?? 1;
+    A2._sfxBus.gain.value *= e;
+    A2._voiceBus.gain.value *= e;
+  };
+  if (hub.addEventListener)
+    hub.addEventListener("change", () => A2.applyVolume());
+  A2.applyVolume();
 }
 
 // src/modes/boot.js
@@ -27892,7 +27935,7 @@ function startHunt(o) {
     if (o.kind === "local")
       P.view = "third";
     H2.names[L.netId] = L.name;
-    H2.colors[L.netId] = E.PLAYER_COLORS[L.seat % 4];
+    H2.colors[L.netId] = L.color || E.PLAYER_COLORS[L.seat % 4];
     H2.glory[L.netId] = 0;
     ctx.players.push(P);
   }
@@ -28054,7 +28097,7 @@ function ghostFor(id, o = {}) {
   let g = H2.ghosts.get(id);
   if (g)
     return g;
-  const seat = H2.info ? Math.max(0, H2.info.players.findIndex((p) => p.id === id)) : 1, color = E.PLAYER_COLORS[seat % 4];
+  const p = H2.info && H2.info.players.find((q) => q.id === id), seat = H2.info ? Math.max(0, H2.info.players.indexOf(p)) : 1, color = p && p.color || E.PLAYER_COLORS[seat % 4];
   const rig = makeRig({}, { size: 1.05, outfit: "tunic", colors: { cloth: color, hair: "#4a3020", skin: "#e8b996" } });
   rig.o.weapon = "sword";
   const W = ctx.world, a = W.mob({ x: START.x * U, y: START.y * U, rig, r: 4.5, half: 9, mass: 1, fly: true });
@@ -28062,7 +28105,7 @@ function ghostFor(id, o = {}) {
     a.col.setSensor(true);
   } catch (e) {}
   a.fade = o.solid ? 1 : 0.45;
-  g = { id, a, color, name: H2.info && (H2.info.players.find((p) => p.id === id) || {}).name || "", p: null, f: 0, h: 100, being: null };
+  g = { id, a, rig, color, name: p && p.name || "", p: null, f: 0, h: 100, being: null };
   if (o.being) {
     g.being = makeBeing({ kind: "remote", team: "remote", a, r: 5, h: 28, hp: 100, maxHp: 100, id: "remote_" + id });
     g.being.netId = id;
@@ -28073,6 +28116,7 @@ function ghostFor(id, o = {}) {
   H2.ghosts.set(id, g);
   return g;
 }
+var GHOST_SHIELD = { color: "#7a5a3a", boss: "#c6d0dc", mark: null };
 function removeGhost(g) {
   if (g.being)
     removeBeing(g.being);
@@ -28095,7 +28139,15 @@ function stepGhosts(dt) {
       a.vz = dz * 8;
     }
     a.facing += clamp(angDiff(a.facing, g.f), -6 * dt, 6 * dt);
-    a.anim = { pose: g.dn ? "die" : null, down: g.dn ? 1 : 0 };
+    const n = g.an;
+    a.anim = g.dn || !n ? { pose: g.dn ? "die" : null, down: g.dn ? 1 : 0 } : { pose: n[0] || null, attack: n[1] || null, crouch: !!n[2], sprint: !!n[3], stance: n[4] ? "ready" : null };
+    if (n && !g.dn) {
+      const st = g.rig.state;
+      g.rig.o.weapon = n[5] || null;
+      st.bowDraw = n[6] || 0;
+      st.shield = n[7] ? GHOST_SHIELD : null;
+      st.shieldUp = n[0] === "block";
+    }
     if (g.being) {
       g.being.hp = g.h;
       g.being.alive = !g.dn;
@@ -28106,6 +28158,10 @@ var dm = (v) => Math.round(v / M * 10);
 var un = (v) => v / 10 * M;
 var ang = (f) => Math.round((f % 6.2832 + 6.2832) % 6.2832 / 6.2832 * 256);
 var unAng = (a) => a / 256 * 6.2832;
+var doing = (P) => {
+  const n = P.a.anim || {}, r = P.rig;
+  return [n.pose || 0, n.attack || 0, n.crouch ? 1 : 0, n.sprint ? 1 : 0, n.stance ? 1 : 0, r && r.o.weapon || 0, r && r.state.bowDraw ? Math.round(r.state.bowDraw * 10) / 10 : 0, r && r.state.shield ? 1 : 0];
+};
 function sessionNet(info) {
   const net = H2.net = ctx.net = makeNet(window.AIHub), shared = info.mode === "shared-world";
   net.on("g", (d, from) => {
@@ -28115,6 +28171,7 @@ function sessionNet(info) {
     g.h = d.h;
     g.area = d.area;
     g.dn = d.dn;
+    g.an = Array.isArray(d.an) ? d.an : null;
   });
   if (!shared)
     return;
@@ -28255,7 +28312,7 @@ function stepNet() {
   if (info.mode === "ghost" && P && now - H2.lastPose > 125) {
     H2.lastPose = now;
     const a = P.a;
-    net.send({ t: "g", p: [Math.round(a.x), Math.round(a.y), Math.round(a.z)], f: Math.round(a.facing * 40) / 40, h: Math.round(P.S.hp / P.S.max.hp * 100), area: "north_watch", dn: P.dead ? 1 : 0 }, { reliable: false });
+    net.send({ t: "g", p: [Math.round(a.x), Math.round(a.y), Math.round(a.z)], f: Math.round(a.facing * 40) / 40, h: Math.round(P.S.hp / P.S.max.hp * 100), area: "north_watch", dn: P.dead ? 1 : 0, an: doing(P) }, { reliable: false });
   }
   if (info.mode === "shared-world") {
     if (!H2.client && now - H2.lastSnap > 100) {
@@ -28295,9 +28352,9 @@ function report(timeUp) {
   H2.sent = true;
   const me = info.me, st = stat(me), aw = [];
   if (H2.killer === me)
-    aw.push(T("round.award.killer"));
+    aw.push({ title: T("round.award.killer") });
   if (!H2.seen[me] && H2.hitFirst[me])
-    aw.push(T("round.award.unseen"));
+    aw.push({ title: T("round.award.unseen") });
   const stats = { [T("round.stat.glory")]: Math.round(H2.glory[me] || 0), [T("round.stat.damage")]: Math.round(st.damage), [T("round.stat.kills")]: st.kills, [T("round.stat.sneak")]: st.sneak };
   if (info.mode === "shared-world") {
     if (!info.isHost)
@@ -28334,7 +28391,8 @@ function hudFor(P, timeMs, rect = [0, 0, 1, 1], names = true) {
   for (const g of H2.ghosts.values())
     if (g.a && g.a.visible)
       info.markers.push({ x: g.a.x, y: g.a.y, kind: "player", color: g.color });
-  info.corner = [T("round.time", { time: fmt(Math.max(0, LIMIT_MS - timeMs)) }), T("round.glory", { glory: num(H2.glory[id] || 0) })];
+  const lim = H2.kind === "session" && H2.info && H2.info.limitMs > 0 ? H2.info.limitMs : LIMIT_MS;
+  info.corner = [T("round.time", { time: fmt(Math.max(0, lim - timeMs)) }), T("round.glory", { glory: num(H2.glory[id] || 0) })];
   if (H2.versus) {
     const best = Object.entries(H2.glory).sort((a, b) => b[1] - a[1])[0];
     if (best)
@@ -28356,7 +28414,7 @@ function hudFor(P, timeMs, rect = [0, 0, 1, 1], names = true) {
 var hunt = {
   H: H2,
   build(info) {
-    const shared = info.mode === "shared-world", me = info.me;
+    const shared = info.mode === "shared-world", me = info.me, mine = info.players.find((p) => p.id === me) || {};
     startHunt({
       kind: "session",
       info,
@@ -28365,7 +28423,7 @@ var hunt = {
       n: info.players.length,
       client: shared && !info.isHost,
       server: !!info.server,
-      locals: info.server ? [] : [{ input: ctx.game.input, seat: Math.max(0, info.players.findIndex((p) => p.id === me)), name: (info.players.find((p) => p.id === me) || {}).name || "", netId: me }]
+      locals: info.server ? [] : [{ input: ctx.game.input, seat: Math.max(0, info.players.indexOf(mine)), name: mine.name || "", color: mine.color, netId: me }]
     });
     sessionNet(info);
     const hub = window.AIHub;
@@ -28380,11 +28438,14 @@ var hunt = {
       H2.ended = true;
       H2.on = false;
       ctx.sessionLive = false;
+      ctx.mode.ended = true;
       if (H2.net)
         H2.net.closed = true;
       ctx.game.input.clear();
       if (ctx.audio)
         ctx.audio.stopAll();
+      if (ctx.game.audio)
+        ctx.game.audio.mute(true);
     });
     hub.on("leave", (e) => {
       const g = H2.ghosts.get(e.id);

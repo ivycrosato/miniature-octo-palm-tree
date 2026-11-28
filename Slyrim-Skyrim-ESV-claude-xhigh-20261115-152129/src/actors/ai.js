@@ -88,6 +88,9 @@ function wake(b) { b.ai.state = 'idle'; b.ai.t = 0; bus.emit('wake', { being: b 
 
 /* ---- the step ---- */
 export function stepAI(dt) {
+  // a seeded session round (parallel, ghost) holds its beings until play begins: the card's length differs on each copy,
+  // and a wander there would draw on Math.random and move them, so no two copies would start the same
+  const hub = window.AIHub; if (ctx.mode && ctx.mode.kind === 'round' && hub && hub.seeded && !(hub.time() >= 0)) return;
   const P = ctx.player; tokens = 0;
   for (const b of ai) if (b.alive && b.ai.token && b.world === ctx.worldId) tokens++;
   for (const b of ai) {

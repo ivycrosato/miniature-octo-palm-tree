@@ -12,15 +12,15 @@ const HEAD = [
   '<meta name="viewport" content="width=device-width, initial-scale=1">', '<title>Slyrim — A northern open-world RPG</title>',
   '<meta name="description" content="Explore a cold northern valley in first or third person. Fight, sneak, steal and shout to kill the dragons that came back.">',
   '<meta name="theme-color" content="#1b2a40">', '<link rel="icon" href="data:image/svg+xml;base64,', '<meta name="hub:catalogue" content="1">',
-  '<meta name="hub:type" content="Game">', '<meta name="hub:genre" content="RPG">', '<meta name="hub:tags" content="action-rpg, open world, fantasy, stealth, co-op">',
-  '<meta name="hub:controls" content="WASD to move; mouse to look; click to attack; right click to block; E to use; Z to shout; C to sneak; Tab for menu; arrows for player 2; gamepad to play">',
+  '<meta name="hub:type" content="Game">', '<meta name="hub:genre" content="RPG">', '<meta name="hub:tags" content="action-rpg, open world, fantasy, stealth, gamepad">',
+  '<meta name="hub:controls" content="WASD to move; mouse to look; click to attack; hold right click to block; E to use; Z to shout; C to sneak; Tab for menu; arrows for player 2; gamepad to play">',
   // (model, effort and harness: the ones that really built this game, as catalogue.md defines them; the owner chose these
   // over Appendix D's values, which were written for another run. The exact model version comes from the run's record.)
   '<meta name="hub:model" content="Claude">', '<meta name="hub:effort" content="xhigh">', '<meta name="hub:harness" content="Claude Code">', '<meta name="hub:session" content="1">',
   '<meta name="hub:source" content="The Elder Scrolls V: Skyrim">', '<meta name="hub:players" content="1-4">',
-  '<meta name="hub:multiplayer" content="parallel 1-4, ghost 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2-4">',
+  '<meta name="hub:multiplayer" content="parallel 1-4, ghost 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2-4">', '<meta name="hub:dualsense" content="haptics">',
   '<meta name="hub:session-players" content="1-4">', '<meta name="hub:session-mode" content="ghost">', '<meta name="hub:session-goal" content="Kill the North Watch dragon. The fastest time wins.">',
-  '<meta name="hub:session-howto" content="WASD move; mouse look; click attack; right click block; Z shout; E use">', '<meta name="hub:session-minutes" content="6">',
+  '<meta name="hub:session-howto" content="WASD move; mouse look; click attack; hold right click block; Z shout; E use">', '<meta name="hub:session-minutes" content="6">',
   '<meta name="hub:session-goal-co-op" content="Kill the North Watch dragon together before time ends.">', '<meta name="hub:session-goal-versus" content="Get the most glory. The killing blow gives 500 glory.">',
   '<script type="application/json" id="game-lines">', "<script>window.__slyrimHub = (window.AIHub && AIHub.active) ? AIHub.connect({ mode: ['parallel', 'ghost', 'shared-world'], seats: [1, 4] }) : null;</script>",
   '<script type="importmap">', '</head>', '<body>', '<div id="stage"', '<canvas id="view"></canvas><canvas id="screen"'

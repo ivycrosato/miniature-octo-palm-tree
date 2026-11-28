@@ -1,12 +1,15 @@
 // The instruments and the sound recipes (plan Part K): plain Web Audio, made in code, usable on the live context and on
 // an OfflineAudioContext (the tests render with the same code). No files, no audio elements, no data URIs of sound.
+import { rng } from '../core/rng.js';
 const NOISE = new WeakMap(), PLUCK = new WeakMap();
+/** the sound's own random numbers, as the engine's: music under a session's card never shifts the seeded Math.random */
+export const rand = rng(0x5017D);
 /** one second of white noise for this context */
 export function noiseBuf(ac) { let b = NOISE.get(ac); if (b) return b; b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = b.getChannelData(0); let s = 12345; for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) >>> 0; d[i] = s / 2147483648 - 1; } NOISE.set(ac, b); return b; }
 export function noise(ac, t, dur, out, o = {}) {
   const n = ac.createBufferSource(); n.buffer = noiseBuf(ac); n.loop = true; let node = n;
   if (o.type) { const f = ac.createBiquadFilter(); f.type = o.type; f.frequency.setValueAtTime(o.freq || 1000, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur); f.Q.value = o.q || 1; node.connect(f); node = f; }
-  const g = env(ac, t, dur, o.vol ?? .3, o.a ?? .005, o.r ?? dur * .8); node.connect(g); g.connect(out); n.start(t, Math.random() * .5); n.stop(t + dur + .05); return n;
+  const g = env(ac, t, dur, o.vol ?? .3, o.a ?? .005, o.r ?? dur * .8); node.connect(g); g.connect(out); n.start(t, rand() * .5); n.stop(t + dur + .05); return n;
 }
 /** a gain envelope: attack a, hold, release r (ends at t + dur) */
 export function env(ac, t, dur, vol, a = .01, r = .1) { const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(a, dur * .5)); g.gain.setValueAtTime(vol, t + Math.max(a, dur - r)); g.gain.linearRampToValueAtTime(0, t + dur); return g; }
