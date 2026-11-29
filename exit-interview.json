@@ -14,7 +14,7 @@
     "research": "The plan's research (the my-3D2dge 0.101.0 handoff, the 52in1 session, catalogue and languages pages, a single-file packaging test), plus reading the engine source and API for every system used",
     "environment": "Claude Code (cloud session, headless); Linux",
     "model": "Anthropic, Claude, reasoning effort xhigh",
-    "usage": "added on import"
+    "usage": "Not recorded"
   },
   "testingFeedback": [
     "Most helpful: The scripted playthrough. The autopilot plays every quest with real inputs, and it found most content bugs: missing stage triggers, interiors built twice, bad spawn rules.",
@@ -37,13 +37,13 @@
     "source": "The Elder Scrolls V: Skyrim",
     "series": "",
     "players": "1-4",
-    "controls": "WASD to move; mouse to look; click to attack; right click to block; E to use; Z to shout; C to sneak; Tab for menu; arrows for player 2; gamepad to play",
+    "controls": "WASD to move; mouse to look; click to attack; hold right click to block; E to use; Z to shout; C to sneak; Tab for menu; arrows for player 2; gamepad to play",
     "tags": [
       "action-rpg",
       "open world",
       "fantasy",
       "stealth",
-      "co-op"
+      "gamepad"
     ]
   }
 }
